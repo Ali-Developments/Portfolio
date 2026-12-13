@@ -1,0 +1,338 @@
+"use client";
+
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import gsap from "gsap";
+import * as THREE from "three";
+import { DESTINATION_BY_ID, type DestinationId } from "@/config/destinations";
+import type { MotionVariationConfig } from "@/config/motion";
+import { ORBITS } from "@/config/orbital";
+import {
+  createOrbitQuaternion,
+  evaluateOrbitPoint,
+  getSemiMinorAxis,
+} from "@/lib/orbital-math";
+import type { ResponsiveSceneMetrics } from "@/lib/webgl";
+import { CameraRig } from "./CameraRig";
+import { CentralCore } from "./CentralCore";
+import { OrbitalNode } from "./OrbitalNode";
+import { OrbitalPath } from "./OrbitalPath";
+import type { ProjectedLabelRefs } from "./ProjectedLabels";
+import { SignalStreams } from "./SignalStreams";
+
+export interface OrbitalSceneProps {
+  metrics: ResponsiveSceneMetrics;
+  variation: MotionVariationConfig;
+  hoveredId: DestinationId | null;
+  selectedId: DestinationId | null;
+  coreHovered: boolean;
+  resetCounter: number;
+  cinematicTrigger: number;
+  reducedMotion: boolean;
+  labelRefs: React.MutableRefObject<ProjectedLabelRefs>;
+  onHover: (id: DestinationId | null) => void;
+  onCoreHover: (hovered: boolean) => void;
+  onSelect: (id: DestinationId) => void;
+  onReset: () => void;
+}
+
+// Module-level scratch vectors for zero-allocation screen projection
+const PROJ_VEC = new THREE.Vector3();
+const CORE_WORLD = new THREE.Vector3();
+
+export function OrbitalScene({
+  metrics,
+  variation,
+  hoveredId,
+  selectedId,
+  coreHovered,
+  resetCounter,
+  cinematicTrigger,
+  reducedMotion,
+  labelRefs,
+  onHover,
+  onCoreHover,
+  onSelect,
+  onReset,
+}: OrbitalSceneProps) {
+  const { size, camera } = useThree();
+  const assemblyRef = useRef<THREE.Group | null>(null);
+  const pointerRef = useRef({ x: 0, y: 0 });
+  const elapsedRef = useRef(0);
+
+  const angleRefs = useMemo(
+    () => ORBITS.map((orbit) => ({ current: orbit.phaseOffset })),
+    [],
+  );
+  const drawProgressRefs = useMemo(
+    () => ORBITS.map(() => ({ current: 1 })),
+    [],
+  );
+  const nodeRevealRefs = useMemo(() => ORBITS.map(() => ({ current: 1 })), []);
+  const coreRevealRef = useRef(1);
+
+  const nodePositionsRef = useRef<THREE.Vector3[]>(
+    useMemo(() => ORBITS.map((orbit) => {
+      const semiMinor = getSemiMinorAxis(orbit.radius, orbit.eccentricity);
+      const quat = createOrbitQuaternion(
+        orbit.inclination,
+        orbit.precession,
+        orbit.rotation,
+      );
+      return evaluateOrbitPoint(
+        new THREE.Vector3(),
+        orbit.radius,
+        semiMinor,
+        quat,
+        orbit.phaseOffset,
+      );
+    }), []),
+  );
+
+  // Track pointer in normalized viewport coordinates [-1, 1]
+  useEffect(() => {
+    const handlePointerMove = (event: PointerEvent) => {
+      pointerRef.current.x = (event.clientX / window.innerWidth) * 2 - 1;
+      pointerRef.current.y = -((event.clientY / window.innerHeight) * 2 - 1);
+    };
+
+    const handlePointerLeave = () => {
+      pointerRef.current.x = 0;
+      pointerRef.current.y = 0;
+    };
+
+    window.addEventListener("pointermove", handlePointerMove, {
+      passive: true,
+    });
+    window.addEventListener("pointerleave", handlePointerLeave);
+    return () => {
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerleave", handlePointerLeave);
+    };
+  }, []);
+
+  // Variation C ("Cinematic Orbit") GSAP formation timeline
+  useEffect(() => {
+    if (!variation.enableCinematicIntro || reducedMotion) {
+      coreRevealRef.current = 1;
+      drawProgressRefs.forEach((ref) => {
+        ref.current = 1;
+      });
+      nodeRevealRefs.forEach((ref) => {
+        ref.current = 1;
+      });
+      return;
+    }
+
+    coreRevealRef.current = 0;
+    drawProgressRefs.forEach((ref) => {
+      ref.current = 0;
+    });
+    nodeRevealRefs.forEach((ref) => {
+      ref.current = 0;
+    });
+
+    const tl = gsap.timeline();
+
+    tl.to(
+      coreRevealRef,
+      {
+        current: 1,
+        duration: 0.72,
+        ease: "power3.out",
+      },
+      0.08,
+    );
+
+    drawProgressRefs.forEach((ref, index) => {
+      tl.to(
+        ref,
+        {
+          current: 1,
+          duration: 1.05,
+          ease: "power2.inOut",
+        },
+        0.28 + index * 0.11,
+      );
+    });
+
+    nodeRevealRefs.forEach((ref, index) => {
+      tl.to(
+        ref,
+        {
+          current: 1,
+          duration: 0.55,
+          ease: "back.out(1.4)",
+        },
+        0.88 + index * 0.08,
+      );
+    });
+
+    return () => {
+      tl.kill();
+    };
+  }, [
+    variation.enableCinematicIntro,
+    cinematicTrigger,
+    reducedMotion,
+    drawProgressRefs,
+    nodeRevealRefs,
+  ]);
+
+  // Coordinated assembly breathing + zero-allocation DOM label projection
+  useFrame((_, delta) => {
+    const group = assemblyRef.current;
+    if (!group) return;
+
+    const dt = Math.min(delta, 0.05);
+    if (!reducedMotion) {
+      elapsedRef.current += dt;
+    }
+
+    const breath =
+      !reducedMotion && variation.breathingAmplitude > 0
+        ? 1 + Math.sin(elapsedRef.current * 0.65) * variation.breathingAmplitude
+        : 1;
+    group.scale.setScalar(metrics.orbitalScale * breath);
+    // Mobile hides resting labels, so skip their DOM writes and projection.
+    if (metrics.tier === "mobile" && !hoveredId && !coreHovered) return;
+    group.updateWorldMatrix(true, false);
+    camera.updateMatrixWorld();
+
+    // Project 3D node positions to 2D screen coordinates for crisp DOM labels
+    const halfW = size.width * 0.5;
+    const halfH = size.height * 0.5;
+    const nodeLabels = labelRefs.current.nodes;
+    const positions = nodePositionsRef.current;
+
+    for (let i = 0; i < positions.length; i++) {
+      const el = nodeLabels[i];
+      if (!el) continue;
+
+      const reveal = nodeRevealRefs[i].current;
+      if (reveal < 0.15) {
+        el.style.visibility = "hidden";
+        continue;
+      }
+
+      PROJ_VEC.copy(positions[i]).applyMatrix4(group.matrixWorld);
+      PROJ_VEC.project(camera);
+
+      if (Math.abs(PROJ_VEC.z) > 1) {
+        el.style.visibility = "hidden";
+        continue;
+      }
+
+      el.style.visibility = "visible";
+      const sx = (PROJ_VEC.x + 1) * halfW;
+      const sy = (-PROJ_VEC.y + 1) * halfH;
+
+      // Radiate labels outward from center, flipping inward near viewport edges to prevent clipping
+      const edgeMargin = 165;
+      let isLeft = PROJ_VEC.x < -0.05;
+      if (isLeft && sx < edgeMargin) {
+        isLeft = false;
+      } else if (!isLeft && sx > size.width - edgeMargin) {
+        isLeft = true;
+      }
+      const anchor = el.firstElementChild as HTMLElement | null;
+      const align = isLeft ? "left" : "right";
+      if (anchor && anchor.dataset.align !== align) {
+        anchor.dataset.align = align;
+      }
+
+      const xOffset = isLeft ? -18 : 18;
+      const translateX = isLeft ? "-100%" : "0%";
+      el.style.transform = `translate3d(${(sx + xOffset).toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(${translateX}, -50%)`;
+    }
+
+    // Project central core tooltip anchor
+    const coreEl = labelRefs.current.core;
+    if (coreEl && coreHovered) {
+      CORE_WORLD.set(0, -0.78, 0).applyMatrix4(group.matrixWorld);
+      CORE_WORLD.project(camera);
+      const cx = (CORE_WORLD.x + 1) * halfW;
+      const cy = (-CORE_WORLD.y + 1) * halfH;
+      coreEl.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
+    }
+  });
+
+  const activeFocusId = selectedId ?? hoveredId;
+  const hasFocus = activeFocusId !== null;
+
+  return (
+    <>
+      <CameraRig
+        metrics={metrics}
+        variation={variation}
+        selectedId={selectedId}
+        resetCounter={resetCounter}
+        cinematicTrigger={cinematicTrigger}
+        reducedMotion={reducedMotion}
+        nodePositionsRef={nodePositionsRef}
+        pointerRef={pointerRef}
+        assemblyRef={assemblyRef}
+      />
+
+      <group ref={assemblyRef}>
+        <CentralCore
+          rotationMultiplier={variation.coreRotationMultiplier}
+          evolutionAmplitude={variation.coreEvolutionAmplitude}
+          isDimmed={hasFocus}
+          coreHovered={coreHovered}
+          reducedMotion={reducedMotion}
+          revealProgressRef={coreRevealRef}
+          onCoreHover={onCoreHover}
+          onReset={onReset}
+        />
+
+        {ORBITS.map((orbit, index) => {
+          const destination = DESTINATION_BY_ID[orbit.destinationId];
+          const isHovered = hoveredId === orbit.destinationId;
+          const isSelected = selectedId === orbit.destinationId;
+          const isHighlighted = isHovered || isSelected;
+          const isDimmed = hasFocus && !isHighlighted;
+
+          return (
+            <group key={orbit.id}>
+              <OrbitalPath
+                config={orbit}
+                tubularSegments={metrics.orbitTubularSegments}
+                isHighlighted={isHighlighted}
+                isDimmed={isDimmed}
+                dimmedFactor={variation.dimmedOrbitFactor}
+                showPulse={variation.enableSignals}
+                nodeAngleRef={angleRefs[index]}
+                drawProgressRef={drawProgressRefs[index]}
+                reducedMotion={reducedMotion}
+              />
+
+              <OrbitalNode
+                orbit={orbit}
+                destination={destination}
+                speedMultiplier={variation.speedMultiplier}
+                hoverSlowdownFactor={variation.hoverSlowdownFactor}
+                isHovered={isHovered}
+                isSelected={isSelected}
+                isDimmed={isDimmed}
+                reducedMotion={reducedMotion}
+                nodeAngleRef={angleRefs[index]}
+                worldPositionTarget={nodePositionsRef.current[index]}
+                revealProgressRef={nodeRevealRefs[index]}
+                onHover={onHover}
+                onSelect={onSelect}
+              />
+            </group>
+          );
+        })}
+
+        <SignalStreams
+          enabled={variation.enableSignals}
+          reducedMotion={reducedMotion}
+          nodePositionsRef={nodePositionsRef}
+          dimmed={hasFocus}
+        />
+      </group>
+    </>
+  );
+}
