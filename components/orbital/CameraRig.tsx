@@ -44,14 +44,7 @@ export function CameraRig({
   const { camera } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const isTransitioningRef = useRef(false);
-  const activeTweenRef = useRef<gsap.core.Timeline | null>(null);
-
-  const killActiveTween = () => {
-    if (activeTweenRef.current) {
-      activeTweenRef.current.kill();
-      activeTweenRef.current = null;
-    }
-  };
+  const lastIntro = useRef(0);
 
   // Keep camera FOV synchronized on viewport resize
   useEffect(() => {
@@ -61,80 +54,29 @@ export function CameraRig({
     }
   }, [camera, metrics.fov]);
 
-  // Cinematic Variation C arrival camera choreography
+  // One owner for arrival, focus and reset. Only explicit triggers start a sweep.
   useEffect(() => {
-    if (!variation.enableCinematicIntro || selectedId !== null) {
-      return;
-    }
     const controls = controlsRef.current;
     if (!controls) return;
 
-    killActiveTween();
+    const arrival = variation.enableCinematicIntro && !selectedId &&
+      !reducedMotion && lastIntro.current !== cinematicTrigger;
+    lastIntro.current = cinematicTrigger;
+    FOCUS_CAM_POS.set(...metrics.cameraPosition);
+    FOCUS_TARGET.set(0, 0, 0);
 
-    const [hx, hy, hz] = metrics.cameraPosition;
-    if (reducedMotion) {
-      camera.position.set(hx, hy, hz);
+    if (arrival) {
+      camera.position.copy(FOCUS_CAM_POS);
+      camera.position.x += 2.1;
+      camera.position.y += 2.35;
+      camera.position.z += 3.2;
       controls.target.set(0, 0, 0);
-      controls.update();
-      return;
-    }
-
-    isTransitioningRef.current = true;
-    controls.enabled = false;
-    camera.position.set(hx + 2.1, hy + 2.35, hz + 3.2);
-    controls.target.set(0, 0, 0);
-    controls.update();
-
-    const tl = gsap.timeline({
-      onUpdate: () => {
-        controls.update();
-      },
-      onComplete: () => {
-        isTransitioningRef.current = false;
-        controls.enabled = true;
-        activeTweenRef.current = null;
-      },
-    });
-
-    tl.to(camera.position, {
-      x: hx,
-      y: hy,
-      z: hz,
-      duration: 2.15,
-      ease: "expo.out",
-    });
-
-    activeTweenRef.current = tl;
-    return () => killActiveTween();
-  }, [
-    cinematicTrigger,
-    variation.enableCinematicIntro,
-    metrics.cameraPosition,
-    reducedMotion,
-    camera,
-    selectedId,
-  ]);
-
-  // Focus transition toward selected destination or smooth return to canonical framing
-  useEffect(() => {
-    const controls = controlsRef.current;
-    if (!controls) return;
-
-    killActiveTween();
-
-    const [hx, hy, hz] = metrics.cameraPosition;
-    const duration = reducedMotion
-      ? 0.01
-      : selectedId
-        ? variation.cameraFocusDuration
-        : variation.cameraResetDuration;
-
-    if (selectedId) {
+    } else if (selectedId) {
       const orbitIdx = ORBITS.findIndex((o) => o.destinationId === selectedId);
       const nodePos = nodePositionsRef.current[orbitIdx];
       if (!nodePos) return;
 
-      FOCUS_NODE_POS.copy(nodePos);
+      FOCUS_NODE_POS.copy(nodePos).multiplyScalar(metrics.orbitalScale);
       // Compute an outward-and-front viewing direction so the node stays luminous and unobstructed
       FOCUS_DIR.copy(FOCUS_NODE_POS);
       if (FOCUS_DIR.lengthSq() < 0.01) {
@@ -155,82 +97,49 @@ export function CameraRig({
         FOCUS_NODE_POS.y * 0.72 + metrics.focusScreenOffsetY * 0.65,
         FOCUS_NODE_POS.z * 0.65,
       );
-
-      isTransitioningRef.current = true;
-      controls.enabled = false;
-
-      const tl = gsap.timeline({
-        onUpdate: () => controls.update(),
-        onComplete: () => {
-          isTransitioningRef.current = false;
-          controls.enabled = true;
-          activeTweenRef.current = null;
-        },
-      });
-
-      tl.to(
-        camera.position,
-        {
-          x: FOCUS_CAM_POS.x,
-          y: FOCUS_CAM_POS.y,
-          z: FOCUS_CAM_POS.z,
-          duration,
-          ease: variation.cameraEase,
-        },
-        0,
-      ).to(
-        controls.target,
-        {
-          x: FOCUS_TARGET.x,
-          y: FOCUS_TARGET.y,
-          z: FOCUS_TARGET.z,
-          duration,
-          ease: variation.cameraEase,
-        },
-        0,
-      );
-
-      activeTweenRef.current = tl;
-    } else {
-      isTransitioningRef.current = true;
-      controls.enabled = false;
-
-      const tl = gsap.timeline({
-        onUpdate: () => controls.update(),
-        onComplete: () => {
-          isTransitioningRef.current = false;
-          controls.enabled = true;
-          activeTweenRef.current = null;
-        },
-      });
-
-      tl.to(
-        camera.position,
-        {
-          x: hx,
-          y: hy,
-          z: hz,
-          duration,
-          ease: variation.cameraEase,
-        },
-        0,
-      ).to(
-        controls.target,
-        {
-          x: 0,
-          y: 0,
-          z: 0,
-          duration,
-          ease: variation.cameraEase,
-        },
-        0,
-      );
-
-      activeTweenRef.current = tl;
     }
 
-    return () => killActiveTween();
+    // Flush residual drag damping before GSAP takes ownership.
+    controls.enableDamping = false;
+    controls.update();
+    controls.enableDamping = !reducedMotion;
+
+    if (reducedMotion) {
+      camera.position.copy(FOCUS_CAM_POS);
+      controls.target.copy(FOCUS_TARGET);
+      controls.update();
+      return;
+    }
+
+    isTransitioningRef.current = true;
+    controls.enabled = false;
+    const release = () => {
+      isTransitioningRef.current = false;
+      controls.enabled = true;
+    };
+    const duration = arrival ? 2.15 : selectedId
+      ? variation.cameraFocusDuration
+      : variation.cameraResetDuration;
+    const tl = gsap.timeline({
+      defaults: { duration, ease: arrival ? "expo.out" : variation.cameraEase },
+      onUpdate: () => camera.lookAt(controls.target),
+      onComplete: release,
+    });
+    const { x, y, z } = FOCUS_CAM_POS;
+    tl.to(camera.position, { x, y, z }, 0).to(controls.target, {
+      x: FOCUS_TARGET.x,
+      y: FOCUS_TARGET.y,
+      z: FOCUS_TARGET.z,
+    }, 0);
+
+    return () => {
+      tl.kill();
+      release();
+    };
   }, [
+    cinematicTrigger,
+    variation.enableCinematicIntro,
+    metrics.orbitalScale,
     selectedId,
     resetCounter,
     metrics.cameraPosition,
@@ -273,19 +182,19 @@ export function CameraRig({
       0,
     );
     group.position.lerp(PARALLAX_OFFSET, lerpRate);
-  });
+  }, -0.75);
 
   return (
     <OrbitControls
       ref={controlsRef}
       makeDefault
       enablePan={false}
-      enableDamping
+      enableDamping={!reducedMotion}
       dampingFactor={0.055}
       rotateSpeed={0.55}
       zoomSpeed={0.6}
       minDistance={3.4}
-      maxDistance={15.5}
+      maxDistance={Math.max(15.5, metrics.cameraPosition[2] + 0.1)}
       minPolarAngle={Math.PI * 0.14}
       maxPolarAngle={Math.PI * 0.86}
     />

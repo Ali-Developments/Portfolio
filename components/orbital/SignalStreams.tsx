@@ -95,7 +95,7 @@ export function SignalStreams({
 
     if (vis < 0.01) {
       for (let i = 0; i < lineObjects.length; i++) {
-        lineObjects[i].material.opacity = 0;
+        lineObjects[i].line.visible = false;
         const pulse = pulseMeshRefs.current[i];
         if (pulse) pulse.visible = false;
       }
@@ -114,6 +114,7 @@ export function SignalStreams({
       SCRATCH_CONTROL.copy(start).add(end).multiplyScalar(0.16);
       SCRATCH_CONTROL.z += (i % 2 === 0 ? 1 : -1) * 0.42;
 
+      lineObjects[i].line.visible = true;
       const { geometry, material, positions: buf } = lineObjects[i];
       for (let s = 0; s < ARC_SAMPLES; s++) {
         const t = s / (ARC_SAMPLES - 1);

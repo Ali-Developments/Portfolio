@@ -6,8 +6,7 @@ export function isWebGLAvailable(): boolean {
   try {
     const canvas = document.createElement("canvas");
     const gl =
-      canvas.getContext("webgl2", { failIfMajorPerformanceCaveat: false }) ||
-      canvas.getContext("webgl", { failIfMajorPerformanceCaveat: false });
+      canvas.getContext("webgl2", { failIfMajorPerformanceCaveat: false });
     if (!gl) {
       return false;
     }

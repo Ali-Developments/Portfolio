@@ -1,6 +1,22 @@
 import * as THREE from "three";
 import type { OrbitConfig } from "@/config/orbital";
 
+/** Integrate exponentially damped velocity over the frame, including transitions. */
+export function integratedVelocity(
+  initial: number,
+  target: number,
+  dt: number,
+  rate: number,
+): number {
+  return target * dt + (initial - target) * (-Math.expm1(-rate * dt) / rate);
+}
+
+/** Wrap radians to shader UV space, including clockwise motion. */
+export function orbitProgress(angle: number): number {
+  const turn = Math.PI * 2;
+  return ((angle % turn) + turn) % turn / turn;
+}
+
 /**
  * Computes the semi-minor axis b from semi-major axis a and eccentricity e:
  * b = a * sqrt(1 - e^2)

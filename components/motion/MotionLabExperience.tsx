@@ -25,6 +25,7 @@ export function MotionLabExperience() {
   const [hoveredId, setHoveredId] = useState<DestinationId | null>(null);
   const [selectedId, setSelectedId] = useState<DestinationId | null>(null);
   const [reducedMotionOverride, setReducedMotionOverride] = useState(false);
+  const [shortcutsEnabled, setShortcutsEnabled] = useState(true);
   const [resetCounter, setResetCounter] = useState(0);
   const [cinematicTrigger, setCinematicTrigger] = useState(0);
 
@@ -63,6 +64,12 @@ export function MotionLabExperience() {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
+        (!shortcutsEnabled && event.key !== "Escape") ||
+        event.defaultPrevented ||
+        event.repeat ||
+        event.isComposing ||
+        (event.target instanceof HTMLElement && event.target.isContentEditable) ||
+        event.target instanceof HTMLSelectElement ||
         event.metaKey ||
         event.ctrlKey ||
         event.altKey ||
@@ -85,7 +92,7 @@ export function MotionLabExperience() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleReset, handleSelectDestination]);
+  }, [handleReset, handleSelectDestination, shortcutsEnabled]);
 
   // Clean up pointer cursor on unmount
   useEffect(() => {
@@ -96,15 +103,31 @@ export function MotionLabExperience() {
 
   const liveStatus = selectedId
     ? `Focused on ${DESTINATION_BY_ID[selectedId].name}. Press Escape to return to the orbital overview.`
-    : hoveredId
-      ? `Highlighting ${DESTINATION_BY_ID[hoveredId].name}.`
-      : `Viewing ${activeVariation.label} variation.`;
+    : `Viewing ${activeVariation.label} variation.`;
 
   return (
-    <main className="orbital-stage">
+    <main
+      className="orbital-stage"
+      data-reduced={effectiveReducedMotion}
+      onFocusCapture={(event) => {
+        // The mobile sheet covers the dock. Reveal it before keyboard focus lands there.
+        if (selectedId && metrics.tier === "mobile" &&
+            event.target.closest(".dest-nav, .hud-footer, svg[role=group]")) {
+          handleReset();
+        }
+      }}
+    >
       <a className="skip-link" href="#accessible-destinations">
         Skip to destination navigation
       </a>
+      <button
+        type="button"
+        className="skip-link"
+        aria-pressed={shortcutsEnabled}
+        onClick={() => setShortcutsEnabled((enabled) => !enabled)}
+      >
+        Single-key shortcuts {shortcutsEnabled ? "on" : "off"}
+      </button>
 
       <p className="sr-only" aria-live="polite">
         {liveStatus}

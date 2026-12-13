@@ -23,7 +23,7 @@
 
 ## DEC-004: Shared Mutable Refs for 60–240 Hz Orbital State
 - **Decision:** Keep live orbital angles, 3D node positions, draw-in progress, and pointer coordinates in React refs shared across `OrbitalScene`, `OrbitalPath`, `OrbitalNode`, `SignalStreams`, and `CameraRig`.
-- **Reason:** Prevents React reconciliation during the animation loop and guarantees zero per-frame heap allocations alongside module-level scratch `THREE.Vector3` instances.
+- **Reason:** Prevents React reconciliation during the animation loop and avoids per-frame vector allocations alongside module-level scratch `THREE.Vector3` instances.
 - **Alternatives Considered:** Zustand store updates in `useFrame` or React state.
 - **Trade-offs:** Slight indirection via ref props, fully typed in TypeScript with minimal complexity.
 - **Approval Status:** Implemented (subject to Codex review).
@@ -42,3 +42,9 @@
 - **Trade-offs:** Motion Lab switcher remains on `/motion-lab` during Phase 1 review; the hybrid preset will be promoted to the primary hero configuration in Phase 2 after Codex review.
 - **Approval Status:** Approved by user (Phase 1 paused for Codex review and Graphify indexing prior to Phase 2).
 
+## DEC-007 — Phase 1 engineering review
+
+- Preserve the R3F canvas through context loss. Pause rendering, show SVG controls and resume on restoration. Three r187 requires WebGL2.
+- Keep one camera timeline at a time. Prioritize continuous simulation before projection. Integrate damped velocity analytically within the existing 50 ms time cap.
+- Keep the preview nonmodal for access to other destinations. Use the approved secondary color for small muted text and allow character shortcuts to be disabled.
+- Keep locked packages. R3F owns the deprecated clock. Recheck when a compatible upstream release changes it.

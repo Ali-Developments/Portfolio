@@ -72,7 +72,7 @@ export function OrbitalScene({
   const coreRevealRef = useRef(1);
 
   const nodePositionsRef = useRef<THREE.Vector3[]>(
-    ORBITS.map((orbit) => {
+    useMemo(() => ORBITS.map((orbit) => {
       const semiMinor = getSemiMinorAxis(orbit.radius, orbit.eccentricity);
       const quat = createOrbitQuaternion(
         orbit.inclination,
@@ -86,7 +86,7 @@ export function OrbitalScene({
         quat,
         orbit.phaseOffset,
       );
-    }),
+    }), []),
   );
 
   // Track pointer in normalized viewport coordinates [-1, 1]
@@ -194,7 +194,10 @@ export function OrbitalScene({
         ? 1 + Math.sin(elapsedRef.current * 0.65) * variation.breathingAmplitude
         : 1;
     group.scale.setScalar(metrics.orbitalScale * breath);
-    group.updateMatrixWorld();
+    // Mobile hides resting labels, so skip their DOM writes and projection.
+    if (metrics.tier === "mobile" && !hoveredId && !coreHovered) return;
+    group.updateWorldMatrix(true, false);
+    camera.updateMatrixWorld();
 
     // Project 3D node positions to 2D screen coordinates for crisp DOM labels
     const halfW = size.width * 0.5;
@@ -215,7 +218,7 @@ export function OrbitalScene({
       PROJ_VEC.copy(positions[i]).applyMatrix4(group.matrixWorld);
       PROJ_VEC.project(camera);
 
-      if (PROJ_VEC.z > 1) {
+      if (Math.abs(PROJ_VEC.z) > 1) {
         el.style.visibility = "hidden";
         continue;
       }
@@ -233,8 +236,9 @@ export function OrbitalScene({
         isLeft = true;
       }
       const anchor = el.firstElementChild as HTMLElement | null;
-      if (anchor) {
-        anchor.dataset.align = isLeft ? "left" : "right";
+      const align = isLeft ? "left" : "right";
+      if (anchor && anchor.dataset.align !== align) {
+        anchor.dataset.align = align;
       }
 
       const xOffset = isLeft ? -18 : 18;
@@ -244,7 +248,7 @@ export function OrbitalScene({
 
     // Project central core tooltip anchor
     const coreEl = labelRefs.current.core;
-    if (coreEl) {
+    if (coreEl && coreHovered) {
       CORE_WORLD.set(0, -0.78, 0).applyMatrix4(group.matrixWorld);
       CORE_WORLD.project(camera);
       const cx = (CORE_WORLD.x + 1) * halfW;

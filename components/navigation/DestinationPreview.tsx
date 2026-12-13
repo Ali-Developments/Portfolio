@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import gsap from "gsap";
 import {
   DESTINATION_BY_ID,
@@ -26,21 +26,39 @@ export function DestinationPreview({
   const panelRef = useRef<HTMLElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
 
-  useEffect(() => {
-    if (!selectedId || !panelRef.current) return;
+  const open = selectedId !== null;
+  useLayoutEffect(() => {
+    if (!open) return;
+    const origin = document.activeElement;
+    const panel = panelRef.current;
+    const destination = document.querySelector<HTMLButtonElement>(
+      "#accessible-destinations [aria-current]",
+    );
+    closeButtonRef.current?.focus({ preventScroll: true });
+    return () => {
+      const active = document.activeElement;
+      if (active !== document.body && !panel?.contains(active)) return;
+      const canReturn = (origin instanceof HTMLElement || origin instanceof SVGElement)
+        && origin !== document.body && origin.isConnected && !origin.matches(":disabled");
+      (canReturn ? origin : destination)?.focus({ preventScroll: true });
+    };
+  }, [open]);
+
+  useLayoutEffect(() => {
+    if (!open || !panelRef.current) return;
 
     const panel = panelRef.current;
     const ctx = gsap.context(() => {
       if (reducedMotion) {
-        gsap.set(panel, { autoAlpha: 1, x: 0, y: 0 });
+        gsap.set(panel, { opacity: 1, x: 0, y: 0 });
         return;
       }
 
       gsap.fromTo(
         panel,
-        { autoAlpha: 0, x: 24 },
+        { opacity: 0, x: 24 },
         {
-          autoAlpha: 1,
+          opacity: 1,
           x: 0,
           duration: MOTION_TIMING.previewEnter,
           ease: MOTION_TIMING.uiEase,
@@ -48,13 +66,10 @@ export function DestinationPreview({
       );
     }, panelRef);
 
-    // Move focus to close button for predictable keyboard navigation
-    closeButtonRef.current?.focus();
-
     return () => {
       ctx.revert();
     };
-  }, [selectedId, reducedMotion]);
+  }, [open, reducedMotion]);
 
   if (!selectedId) {
     return null;

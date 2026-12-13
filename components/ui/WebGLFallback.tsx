@@ -47,7 +47,7 @@ export function WebGLFallback({
       <svg
         viewBox="0 0 560 440"
         style={{ width: "min(680px, 92vw)", height: "auto", overflow: "visible" }}
-        role="img"
+        role="group"
         aria-label="Fallback 2D vector orbital navigation map"
       >
         {projected.map(({ orbit, path }) => {
@@ -101,7 +101,7 @@ export function WebGLFallback({
         </g>
 
         {/* Interactive nodes */}
-        {projected.map(({ orbit, destination, node }) => {
+        {projected.map(({ destination, node }) => {
           const isHighlighted = activeId === destination.id;
           const labelX =
             destination.labelAlign === "left" ? node.x - 16 : node.x + 16;
@@ -122,6 +122,7 @@ export function WebGLFallback({
               }}
               style={{ cursor: "pointer" }}
             >
+              <circle cx={node.x} cy={node.y} r="24" fill="transparent" />
               <circle
                 cx={node.x}
                 cy={node.y}

@@ -4,13 +4,13 @@
 
 A distinctive interactive personal portfolio for **Ali Mostafa** (AI Engineering, Agentic AI, Multi-Agent Systems, LangGraph orchestration, and intelligent software architecture), built around a procedurally generated Three.js elliptical orbital system.
 
-> **Current Development Phase:** Phase 1 — Orbital Motion Lab (`/motion-lab`) visually approved (**Hybrid: Cinematic intro + Living Intelligence signals**, locked `#08080C` / `#A89BE8` palette & `Space Grotesk` + `IBM Plex Mono` typography). Currently paused for Codex architecture/performance/accessibility review and Graphify indexing before Phase 2.
+> **Current Development Phase:** Phase 1 — Orbital Motion Lab (`/motion-lab`) visually approved (**Hybrid: Cinematic intro + Living Intelligence signals**, locked `#08080C` / `#A89BE8` palette & `Space Grotesk` + `IBM Plex Mono` typography). Engineering review on `review/phase-1-engineering`. Phase 2 requires separate approval.
 
 ---
 
 ## Technical Stack
 
-- **Framework:** Next.js `16.5.1` (App Router, Turbopack), React `19.3.1`, TypeScript `5.8.3`
+- **Framework:** Next.js `16.5.1` (App Router, Turbopack), React `19.3.1`, TypeScript `5.9.3`
 - **3D / WebGL:** Three.js `0.187.0`, `@react-three/fiber` `9.8.2`, `@react-three/drei` `10.7.9`, custom GLSL shaders
 - **Motion Choreography:** GSAP `3.15.1` (camera transitions, cinematic formation timeline, preview drawer entrances)
 - **Styling:** CSS custom properties (provisional design tokens in `app/globals.css`), `Space Grotesk` + `IBM Plex Mono` via `next/font/google`
@@ -58,7 +58,7 @@ Portfolio/
     ├── ARCHITECTURE.md                  # System architecture, dependencies, rendering & state design
     ├── MOTION-SPEC.md                   # Orbital parameters, 3 variations, easing, responsive & reduced motion
     ├── DECISIONS.md                     # Architectural and visual decision log
-    └── HANDOFF.md                       # Antigravity -> Codex collaboration handoff & test measurements
+    └── HANDOFF.md                       # Engineering report and handoff
 ```
 
 ---
@@ -68,7 +68,7 @@ Portfolio/
 - **Procedural Geometry (`lib/orbital-math.ts`, `config/orbital.ts`):** Six elliptical orbital paths arranged in a balanced 3D rosette (`~30°` azimuthal spacing, eccentricities `0.846–0.862`, inclinations `-19°` to `+21°`) around a five-ring nested armillary wireframe core (`CENTRAL_CORE_RINGS`).
 - **Twist-Free Elliptical Tubes:** Rather than Three.js's default `TubeGeometry` (which suffers Frenet-frame flips on closed planar ellipses), `createEllipticalTubeGeometry` builds a seamless closed tube using an analytic in-plane normal and constant plane binormal.
 - **Custom GLSL Shading (`OrbitalPath.tsx`):** Attenuates luminance smoothly from near (`#A89BE8`) to far (`#665B9B`) arcs, adds subtle node-proximity luminescence, highlights active paths, and drives the sequential draw-in reveal in Variation C.
-- **Zero Per-Frame Allocations:** Live node angles and 3D world positions live in mutable refs (`angleRefs`, `nodePositionsRef`) updated in R3F `useFrame` with module-level scratch `THREE.Vector3` instances, avoiding per-frame GC allocations and React re-renders.
+- **Reusable math storage:** Live node angles and 3D world positions live in mutable refs (`angleRefs`, `nodePositionsRef`) updated in R3F `useFrame` with module-level scratch `THREE.Vector3` instances, avoiding per-frame vector creation and React state updates.
 
 ---
 
@@ -99,41 +99,28 @@ All three variations reuse the same shared orbital engine via `config/motion.ts`
 
 - [x] Next.js App Router + TypeScript + Three.js + R3F + Drei + GSAP initialized
 - [x] Procedural 6-orbit geometry & nested armillary wireframe core implemented
-- [x] Three motion variations (Elegant, Living, Cinematic) + dev-only concept switcher
+- [x] Three motion variations (Elegant, Living, Cinematic) + Motion Lab concept switcher
 - [x] Hover, focus camera transition, temporary destination preview, central core reset
 - [x] Accessible navigation bar, keyboard shortcuts, reduced-motion mode, SVG WebGL fallback
 - [x] Real Chrome DevTools MCP testing across `1920×1080`, `1440×900`, `768×1024`, `390×844`
 - [x] User visual direction approval — Hybrid (`Cinematic` intro + `Living Intelligence` signals) & visual tokens locked
-- [ ] Graphify repository indexing activation (manual user step)
-- [ ] Codex architecture, performance, and accessibility review
-- [ ] Phase 2 full portfolio pages and approved personal branding content
+- [x] Phase 1 engineering review and production tests (see [handoff](docs/HANDOFF.md))
+- [ ] Graphify coverage of the feature/review branches
+- [ ] Phase 2 approval and final content
 
----
+## Verification
 
-## Testing Summary & Measured Performance
+Node 24 runs the math and configuration tests directly. The lint script applies extra TypeScript diagnostics to project sources. Chrome checks use an existing Python Playwright installation and Chrome on loopback port 3187. Screenshots go to a temporary folder.
 
-Verified in live Chrome via `chrome-devtools` MCP against `http://localhost:3000/motion-lab`:
+```bash
+npm test
+npm run lint
+npm run typecheck
+npm run build
+python tests/browser.py --bench
+```
 
-- **Console Errors:** `0` runtime errors across all interactions and viewport sizes (`1` upstream deprecation warning from `@react-three/fiber@9.8.2` calling `THREE.Clock` under `three@0.187.0`).
-- **Animation Verification:** `6/6` nodes confirmed actively translating across frames in default mode; `0/6` moving under `prefers-reduced-motion: reduce`.
-- **Core Web Vitals (1920×1080 trace, local dev server, 1x CPU):** LCP `280 ms` (TTFB `49 ms`, render delay `231 ms`), CLS `0.00`.
-- **Measured Frame Timing (`requestAnimationFrame`):**
-  - Variation A (1440×900, DPR 1.5): `4.21 ms` avg (`8.4 ms` max, ~`237.5 FPS`)
-  - Variation B (1440×900, DPR 1.5): `4.26 ms` avg (~`234.9 FPS`)
-  - Variation C (1440×900, DPR 1.5): `4.20 ms` avg (~`238.3 FPS`)
-  - Mobile Emulation (390×844, touch, DPR capped at `1.5`): `4.17 ms` avg (~`240.0 FPS`)
-- **Testing Limitation:** Measurements were captured on a high-refresh-rate desktop GPU running local Next.js dev mode; physical low-end mobile devices and throttled-CPU GPU benchmarks remain for Codex QA.
-
----
-
-## Known Limitations & Pending Tasks
-
-- Upstream `@react-three/fiber@9.8.2` logs a benign `THREE.Clock` deprecation warning with `three@0.187.0`.
-- Destination previews intentionally use non-invented Phase 1 placeholder summaries until final approved branding copy is supplied.
-- Root `/` currently redirects to `/motion-lab` while Phase 1 is under visual review.
-- No automated unit/E2E test suite yet (scheduled for Codex review phase).
-
----
+Omit `--bench` for smoke checks only. Use `--dev` against an existing `npm run dev` server on localhost port 3000 for StrictMode checks. See [the engineering report](docs/HANDOFF.md) for measurements, limitations and the upstream THREE.Clock warning.
 
 ## Running Locally
 
@@ -144,13 +131,6 @@ npm run dev
 
 Open [http://localhost:3000/motion-lab](http://localhost:3000/motion-lab).
 
-Production verification:
-
-```bash
-npm run typecheck
-npm run build
-```
-
 ---
 
 ## Documentation Links
@@ -160,4 +140,3 @@ npm run build
 - [docs/MOTION-SPEC.md](./docs/MOTION-SPEC.md) — Mathematical parameters, motion variations, and accessibility specs
 - [docs/DECISIONS.md](./docs/DECISIONS.md) — Architectural and design decision log
 - [docs/HANDOFF.md](./docs/HANDOFF.md) — Phase 1 handoff report for Codex review
-

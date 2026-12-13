@@ -9,6 +9,7 @@ import {
   createOrbitQuaternion,
   evaluateOrbitPoint,
   getSemiMinorAxis,
+  integratedVelocity,
 } from "@/lib/orbital-math";
 
 interface OrbitalNodeProps {
@@ -166,9 +167,7 @@ export function OrbitalNode({
   const hitMaterial = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
+        visible: false, // Keep raycasting without submitting a transparent draw.
       }),
     [],
   );
@@ -207,11 +206,12 @@ export function OrbitalNode({
           ? hoverSlowdownFactor
           : 1;
 
+    if (!reducedMotion) {
+      const travel = integratedVelocity(velocityFactorRef.current, targetVelocity, dt, 6.5);
+      nodeAngleRef.current += orbit.animationSpeed * speedMultiplier * travel;
+    }
     velocityFactorRef.current +=
       (targetVelocity - velocityFactorRef.current) * lerpRate;
-
-    nodeAngleRef.current +=
-      orbit.animationSpeed * speedMultiplier * velocityFactorRef.current * dt;
 
     evaluateOrbitPoint(
       worldPositionTarget,
@@ -257,7 +257,7 @@ export function OrbitalNode({
       (targetRingOpacity - ringMaterial.opacity) * lerpRate;
     haloMaterial.uniforms.uIntensity.value +=
       (targetHaloIntensity - haloMaterial.uniforms.uIntensity.value) * lerpRate;
-  });
+  }, -0.5);
 
   const handlePointerOver = (event: ThreeEvent<PointerEvent>) => {
     event.stopPropagation();

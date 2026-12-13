@@ -111,9 +111,7 @@ export function CentralCore({
   const hitMaterial = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
+        visible: false, // Keep raycasting without submitting a transparent draw.
       }),
     [],
   );
@@ -177,9 +175,10 @@ export function CentralCore({
       rootRef.current.scale.setScalar(Math.max(coreScaleRef.current, 0.0001));
     }
 
-    ringAssets.forEach((asset, index) => {
+    for (let index = 0; index < ringAssets.length; index++) {
+      const asset = ringAssets[index];
       const mesh = ringRefs.current[index];
-      if (!mesh) return;
+      if (!mesh) continue;
 
       if (!reducedMotion) {
         mesh.rotation.x += asset.ring.speedX * rotationMultiplier * dt;
@@ -203,7 +202,7 @@ export function CentralCore({
           : asset.ring.opacity;
       asset.material.opacity +=
         (targetOpacity - asset.material.opacity) * lerpRate;
-    });
+    }
 
     if (seedRef.current && !reducedMotion) {
       seedRef.current.rotation.y += dt * 0.55 * rotationMultiplier;

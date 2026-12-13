@@ -9,7 +9,7 @@ The system is intentionally split into four decoupled layers:
 1. **Configuration Layer (`config/`)** — Single source of truth for destinations, orbital geometry parameters, central core rings, signal links, and motion variation presets.
 2. **Pure Math & Capabilities Layer (`lib/`, `hooks/`)** — Elliptical curve kinematics, twist-free planar tube generation, 2D SVG fallback projection, WebGL detection, responsive viewport metrics, and `prefers-reduced-motion` detection.
 3. **3D Orbital Engine (`components/orbital/`)** — Shared R3F scene rendering the six orbits, six procedural geometric nodes, nested armillary central core, Variation B signal arcs, and GSAP-coordinated camera rig.
-4. **Accessible Interface Layer (`components/navigation/`, `components/ui/`, `components/motion/`)** — Minimal HUD, dev-only variation switcher, conventional recruiter navigation bar, GSAP-animated destination preview drawer, projected DOM node labels, and SVG fallback.
+4. **Accessible Interface Layer (`components/navigation/`, `components/ui/`, `components/motion/`)** — Minimal HUD, Motion Lab variation switcher, conventional recruiter navigation bar, GSAP-animated destination preview drawer, projected DOM node labels, and SVG fallback.
 
 ## 2. Component Responsibilities & Dependency Graph
 
@@ -43,17 +43,17 @@ app/motion-lab/page.tsx
 - **Continuous Motion (R3F `useFrame`):**
   - Frame-rate-independent `delta` clamped at `50ms` (`Math.min(delta, 0.05)`) to prevent jumps on tab switch.
   - Exponential damping (`1 - Math.exp(-dt * k)`) for velocity slowdown on hover, opacity/highlight transitions, pointer tilt, and core hover scaling.
-  - Zero per-frame object allocations: all scratch `THREE.Vector3` instances are declared at module scope.
+  - Reusable math storage (DOM transforms still allocate strings). Scratch `THREE.Vector3` instances are declared at module scope.
 - **Discrete Choreography (GSAP `3.15.1`):**
   - `OrbitalScene.tsx`: Variation C formation timeline mutating `coreRevealRef`, `drawProgressRefs`, and `nodeRevealRefs` sequentially.
-  - `CameraRig.tsx`: Camera focus glide, canonical reset glide, and Variation C arrival sweep. Temporarily sets `controls.enabled = false` during active tweens and calls `controls.update()` on `onUpdate`, eliminating GSAP/OrbitControls contention.
+  - `CameraRig.tsx`: Camera focus glide, canonical reset glide, and Variation C arrival sweep. Temporarily sets `controls.enabled = false` during active tweens and orients the camera with `lookAt` until completion or interruption. A single effect owns all flights.
   - `DestinationPreview.tsx`: Drawer entrance wrapped in `gsap.context()` with deterministic `ctx.revert()` cleanup.
 
 ## 5. State Management & Zero-Re-Render Bridge
 
 - Low-frequency interaction state (`variationId`, `hoveredId`, `selectedId`, `reducedMotionOverride`) lives in `MotionLabExperience.tsx`.
 - High-frequency 60–240 Hz orbital telemetry (`angleRefs`, `nodePositionsRef`, `drawProgressRefs`, `nodeRevealRefs`, `pointerRef`) lives in React refs shared across the scene graph.
-- **DOM Label Projection:** Instead of `@react-three/drei`'s `<Html>` (which triggers React 19 StrictMode synchronous root-unmount race errors), `OrbitalScene` projects `nodePositionsRef` through `assembly.matrixWorld` and `camera` each frame and mutates `transform: translate3d(...)` directly on `ProjectedLabels` DOM refs.
+- **DOM Label Projection:** Instead of `@react-three/drei`'s `<Html>` (which triggers React 19 StrictMode synchronous root-unmount race errors), After controls, assembly tilt and node simulation run at negative frame priorities, `OrbitalScene` projects `nodePositionsRef` through `assembly.matrixWorld` and `camera` each frame and mutates `transform: translate3d(...)` directly on `ProjectedLabels` DOM refs.
 
 ## 6. Navigation & Accessibility Architecture
 
@@ -62,4 +62,5 @@ app/motion-lab/page.tsx
   2. Conventional semantic `<nav>` (`AccessibleNavBar`) synced to 3D hover/highlight states.
   3. Global keyboard shortcuts (`1–6` to focus, `Esc`/`R`/`0` to return/reset) plus standard `Tab` navigation and focus management into `DestinationPreview`.
 - `CentralCore` acts as a spatial Home/Reset control.
-- `WebGLFallback` projects the exact same `config/orbital.ts` data into an interactive, keyboard-accessible SVG orbital map whenever WebGL is unavailable or context is lost.
+- `WebGLFallback` projects the exact same `config/orbital.ts` data into an interactive, keyboard-accessible SVG orbital map when WebGL2 is unavailable or the context is lost. On loss the original canvas stays mounted, inert and paused. An effect in the R3F tree pairs both event registrations with cleanup and resumes rendering on restoration.
+- The preview is a nonmodal dialog. Focus enters once and returns to the opener on dismissal. Moving focus into the covered mobile dock dismisses the sheet. The second keyboard stop toggles character shortcuts. Escape remains available.

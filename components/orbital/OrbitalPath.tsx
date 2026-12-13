@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { OrbitConfig } from "@/config/orbital";
-import { createEllipticalTubeGeometry } from "@/lib/orbital-math";
+import { createEllipticalTubeGeometry, orbitProgress } from "@/lib/orbital-math";
 
 interface OrbitalPathProps {
   config: OrbitConfig;
@@ -160,10 +160,7 @@ export function OrbitalPath({
       (targetPulse - mat.uniforms.uPulseStrength.value) * lerpRate;
     mat.uniforms.uDrawProgress.value = drawProgressRef.current;
 
-    const twoPi = Math.PI * 2;
-    const normalizedAngle =
-      (((nodeAngleRef.current % twoPi) + twoPi) % twoPi) / twoPi;
-    mat.uniforms.uNodeProgress.value = normalizedAngle;
+    mat.uniforms.uNodeProgress.value = orbitProgress(nodeAngleRef.current);
   });
 
   return <mesh geometry={geometry} material={material} renderOrder={1} />;
