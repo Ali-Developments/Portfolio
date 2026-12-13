@@ -64,6 +64,8 @@
 5. Review whether `three` should be pinned or kept aligned with `@react-three/fiber` when R3F migrates off `THREE.Clock`.
 
 ## User Approval Status
-- **Motion Variation Selection (A vs B vs C):** Pending user review.
-- **Visual Tokens & Typography:** Provisional; pending user approval before Phase 2.
-- **Graphify Indexing:** Repository prepared (`README.md` synchronized); manual indexing enablement in Graphify dashboard required by user after GitHub push.
+- **Visual Direction & Gallery:** **Approved** by user.
+- **Signature Motion Direction:** **Approved — Hybrid (`Cinematic Orbit` one-time formation intro + `Living Intelligence` inter-node signals & evolving core).**
+- **Visual Tokens & Typography:** **Approved & Locked** (`#08080C`, `#A89BE8`, `#665B9B`, `#F0EFF5`, `#9693A5`, `Space Grotesk` + `IBM Plex Mono`).
+- **Workflow Gate:** **Paused after Phase 1 for Codex review & Graphify indexing.** Do not begin Phase 2 full portfolio pages until Codex review is completed and user supplies approved personal branding & case-study content.
+

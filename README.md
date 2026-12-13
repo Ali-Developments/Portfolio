@@ -4,7 +4,7 @@
 
 A distinctive interactive personal portfolio for **Ali Mostafa** (AI Engineering, Agentic AI, Multi-Agent Systems, LangGraph orchestration, and intelligent software architecture), built around a procedurally generated Three.js elliptical orbital system.
 
-> **Current Development Phase:** Phase 1 — Orbital Motion Lab (`/motion-lab`) complete and awaiting visual direction approval before building the complete multi-page portfolio.
+> **Current Development Phase:** Phase 1 — Orbital Motion Lab (`/motion-lab`) visually approved (**Hybrid: Cinematic intro + Living Intelligence signals**, locked `#08080C` / `#A89BE8` palette & `Space Grotesk` + `IBM Plex Mono` typography). Currently paused for Codex architecture/performance/accessibility review and Graphify indexing before Phase 2.
 
 ---
 
@@ -103,7 +103,8 @@ All three variations reuse the same shared orbital engine via `config/motion.ts`
 - [x] Hover, focus camera transition, temporary destination preview, central core reset
 - [x] Accessible navigation bar, keyboard shortcuts, reduced-motion mode, SVG WebGL fallback
 - [x] Real Chrome DevTools MCP testing across `1920×1080`, `1440×900`, `768×1024`, `390×844`
-- [ ] User visual direction approval (Phase 1 gate)
+- [x] User visual direction approval — Hybrid (`Cinematic` intro + `Living Intelligence` signals) & visual tokens locked
+- [ ] Graphify repository indexing activation (manual user step)
 - [ ] Codex architecture, performance, and accessibility review
 - [ ] Phase 2 full portfolio pages and approved personal branding content
 
@@ -159,3 +160,4 @@ npm run build
 - [docs/MOTION-SPEC.md](./docs/MOTION-SPEC.md) — Mathematical parameters, motion variations, and accessibility specs
 - [docs/DECISIONS.md](./docs/DECISIONS.md) — Architectural and design decision log
 - [docs/HANDOFF.md](./docs/HANDOFF.md) — Phase 1 handoff report for Codex review
+

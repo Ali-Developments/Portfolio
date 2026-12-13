@@ -29,8 +29,16 @@
 - **Approval Status:** Implemented (subject to Codex review).
 
 ## DEC-005: Provisional Visual Tokens & Redirect Root to `/motion-lab`
-- **Decision:** Use provisional palette (`#08080C`, `#A89BE8`, `#665B9B`, `#F0EFF5`, `#9693A5`), `Space Grotesk` + `IBM Plex Mono`, and redirect `/` to `/motion-lab` during Phase 1.
-- **Reason:** Keeps Phase 1 strictly scoped to Motion Lab evaluation without prematurely building final portfolio pages or inventing personal branding content.
-- **Alternatives Considered:** Landing placeholder page at `/`.
-- **Trade-offs:** `/` must be replaced with the full portfolio entry in Phase 2 after visual approval.
-- **Approval Status:** Pending user approval.
+- **Decision:** Adopt `#08080C` void, `#A89BE8` primary orbital lavender, `#665B9B` secondary violet, `#F0EFF5` / `#9693A5` typography, and `Space Grotesk` + `IBM Plex Mono`, while redirecting `/` to `/motion-lab` during Phase 1.
+- **Reason:** Visual tokens and font hierarchy matched the reference aesthetic cleanly in live browser review; `/` remains redirected until Phase 2 assembly begins.
+- **Alternatives Considered:** Revising color palette or typography before Phase 2.
+- **Trade-offs:** `/` will be replaced with the full portfolio entry in Phase 2 once Codex review completes and personal branding content is supplied.
+- **Approval Status:** Approved by user (visual tokens and typography locked for Phase 2).
+
+## DEC-006: Signature Motion Direction — Hybrid (Cinematic Intro + Living Intelligence)
+- **Decision:** Lock the portfolio's signature orbital experience as a hybrid combining Variation C's one-time GSAP formation intro (respecting `prefers-reduced-motion`) with Variation B's restrained inter-node geodesic signals and evolving armillary core.
+- **Reason:** Delivers an architectural first impression on load while continuously communicating multi-agent systems intelligence at negligible GPU overhead (`+0.05 ms/frame`).
+- **Alternatives Considered:** Standalone Variation A, Variation B, or Variation C.
+- **Trade-offs:** Motion Lab switcher remains on `/motion-lab` during Phase 1 review; the hybrid preset will be promoted to the primary hero configuration in Phase 2 after Codex review.
+- **Approval Status:** Approved by user (Phase 1 paused for Codex review and Graphify indexing prior to Phase 2).
+
