@@ -114,6 +114,26 @@ export const VARIATION_LIST: readonly MotionVariationConfig[] = [
   MOTION_VARIATIONS.cinematic,
 ] as const;
 
+/**
+ * Approved Phase 2 signature hybrid configuration (DEC-006):
+ * combines Variation C's one-time GSAP formation intro with Variation B's
+ * restrained geodesic signals and evolving central armillary core.
+ */
+export const PRODUCTION_HYBRID_VARIATION: MotionVariationConfig = {
+  ...MOTION_VARIATIONS.living,
+  id: "living",
+  label: "Hybrid Intelligence",
+  shortLabel: "Hybrid",
+  description:
+    "Cinematic formation entrance paired with living inter-node signals and an evolving wireframe core.",
+  enableSignals: true,
+  enableCinematicIntro: true,
+  cameraFocusDuration: 0.78,
+  cameraResetDuration: 0.85,
+  cameraFocusDistance: 2.6,
+  cameraEase: "power3.inOut",
+};
+
 export const MOTION_TIMING = {
   previewEnter: 0.48,
   previewExit: 0.32,
