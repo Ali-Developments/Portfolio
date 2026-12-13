@@ -4,7 +4,7 @@
 
 A distinctive interactive personal portfolio for **Ali Mostafa** (AI Engineering, Agentic AI, Multi-Agent Systems, LangGraph orchestration, and intelligent software architecture), built around a procedurally generated Three.js elliptical orbital system.
 
-> **Current Development Phase:** Phase 1 — Orbital Motion Lab (`/motion-lab`) visually approved (**Hybrid: Cinematic intro + Living Intelligence signals**, locked `#08080C` / `#A89BE8` palette & `Space Grotesk` + `IBM Plex Mono` typography). Engineering review on `review/phase-1-engineering`. Phase 2 requires separate approval.
+> **Current Development Phase:** Phase 2 — Complete Production Portfolio implemented on `feature/phase-2-portfolio-experience` (awaiting user visual approval and Codex engineering review before push/merge). Phase 1 Orbital Motion Lab remains available at `/motion-lab`.
 
 ---
 
@@ -129,7 +129,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000/motion-lab](http://localhost:3000/motion-lab).
+Open [http://localhost:3000](http://localhost:3000) for the full portfolio, or [http://localhost:3000/motion-lab](http://localhost:3000/motion-lab) for the Orbital Motion Lab.
 
 ---
 
@@ -138,5 +138,9 @@ Open [http://localhost:3000/motion-lab](http://localhost:3000/motion-lab).
 - [AGENTS.md](./AGENTS.md) — Shared conventions, constraints, and multi-agent collaboration rules
 - [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) — Detailed system and rendering architecture
 - [docs/MOTION-SPEC.md](./docs/MOTION-SPEC.md) — Mathematical parameters, motion variations, and accessibility specs
+- [docs/BRAND.md](./docs/BRAND.md) — Visual identity and editorial guardrails
+- [docs/CONTENT-EVIDENCE.md](./docs/CONTENT-EVIDENCE.md) — Source provenance and claim verification matrix
+- [docs/ASSET-MANIFEST.md](./docs/ASSET-MANIFEST.md) — Genuine project assets, demo checks, and privacy exclusions
+- [docs/PHASE-2-REPORT.md](./docs/PHASE-2-REPORT.md) — Phase 2 verification, performance, and skills usage report
 - [docs/DECISIONS.md](./docs/DECISIONS.md) — Architectural and design decision log
-- [docs/HANDOFF.md](./docs/HANDOFF.md) — Phase 1 handoff report for Codex review
+- [docs/HANDOFF.md](./docs/HANDOFF.md) — Phase 2 handoff report for Codex review

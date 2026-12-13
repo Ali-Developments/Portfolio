@@ -48,3 +48,18 @@
 - Keep one camera timeline at a time. Prioritize continuous simulation before projection. Integrate damped velocity analytically within the existing 50 ms time cap.
 - Keep the preview nonmodal for access to other destinations. Use the approved secondary color for small muted text and allow character shortcuts to be disabled.
 - Keep locked packages. R3F owns the deprecated clock. Recheck when a compatible upstream release changes it.
+
+## DEC-008: Phase 2 Production Hybrid Hero & Session-Scoped Intro
+- **Decision:** Export `PRODUCTION_HYBRID_VARIATION` in `config/motion.ts` (Variation C intro + Variation B geodesic signals + evolving core) without mutating `VARIATION_LIST`, and gate the formation intro once per browsing session via `sessionStorage`.
+- **Reason:** Preserves all 8 Phase 1 orbital tests and `/motion-lab` unchanged while giving returning visitors instant access to the live orbital hero without repeating the intro animation on every back-navigation.
+- **Approval Status:** Implemented on `feature/phase-2-portfolio-experience` (pending user visual approval and Codex review).
+
+## DEC-009: Privacy-Safe `/resume` Route Withholding Raw CV PDF
+- **Decision:** Build `/resume` (with `@media print` Save-as-PDF support and `?download=1` trigger) populated from verified CV facts while omitting the personal phone number and keeping `Ali_Mostafa_CV.pdf` out of `public/` and Git.
+- **Reason:** Prevents accidental public publication of personal phone contact details while still providing functional View Resume and Download Resume actions.
+- **Approval Status:** Implemented (raw PDF publication awaits explicit user authorization).
+
+## DEC-010: Separate Private Workspace Skills in `.gitignore`
+- **Decision:** Register `devsim-portfolio`, `studentops-ai-portfolio`, and `ali-personal-branding` under `.agents/skills/<name>/SKILL.md` for local Antigravity discovery while ignoring all three directories and root source markdown files in `.gitignore`.
+- **Reason:** Enables workspace-scoped skill discovery without committing private personal branding records or internal project reports to Git.
+- **Approval Status:** Implemented and verified via `npx skills list` and `git status`.
