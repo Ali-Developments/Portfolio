@@ -1,0 +1,47 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+
+# Next.js / Build artifacts
+/.next/
+/out/
+/build/
+/dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.secret
+
+# Local MCP & IDE / OS temporary files
+mcp_config.json
+.mcp.json
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Private personal branding & local reference files (never commit)
+/Qoder_Portfolio_Starter_Kit/
+/repos.json
+/Gemini_Generated_Image_*.jpeg
+/Gemini_Generated_Image_*.png
+*.pdf
+
+# Temporary browser recordings, traces, and scratch artifacts
+/tmp/
+/traces/
+*.har
+*.heapsnapshot
+*.webm
+*.mp4
+/screenshots/

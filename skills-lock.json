@@ -1,0 +1,29 @@
+{
+  "skills": {
+    "frontend-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "installMode": "copy",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "gsap-web": {
+      "commit": "4aeef54b92e68befcc13c78474921daffb879e81",
+      "computedHash": "f68f4364b482b270223eff5db3c453664633f45f580b048933dc273ae830b5bd",
+      "installMode": "copy",
+      "skillPath": "skills/gsap-web/SKILL.md",
+      "source": "iart-ai/web-animation-skills",
+      "sourceType": "github"
+    },
+    "threejs": {
+      "commit": "80113d86bc4407f105af40a2c4ea58194f7c370a",
+      "computedHash": "0f06e70b7596e95803b7e3e5de3483a2b312255a9fe089e49eb5c260f3950329",
+      "installMode": "copy",
+      "skillPath": ".claude/skills/threejs/SKILL.md",
+      "source": "mrgoonie/claudekit-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

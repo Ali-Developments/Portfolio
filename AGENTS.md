@@ -1,0 +1,54 @@
+# AGENTS.md — Ali Mostafa Creative Portfolio
+
+Concise operational guidelines for agents collaborating on this repository (**Google Antigravity**, **Codex**, **ChatGPT via Graphify**).
+
+## 1. Project Purpose
+
+Build a distinctive, generative-art-grade personal portfolio for **Ali Mostafa** centered on the concept *"Intelligence in Motion — Everything is Connected."*
+
+- **Phase 1 (Current):** Interactive Three.js orbital Motion Lab at `/motion-lab` comparing three motion variations (`Elegant Orbit`, `Living Intelligence`, `Cinematic Orbit`) with six navigable destinations.
+- **Phase 2 (Locked until user approval):** Full portfolio architecture, case studies (`PetroNarm AI`, `DevSim AI`, `StudentOps AI`), and finalized personal branding content.
+
+## 2. Hard Constraints
+
+- **Never invent** professional experience, credentials, metrics, publications, or project achievements.
+- **Never commit** private personal files (`Qoder_Portfolio_Starter_Kit/`, `repos.json`, PDFs, local MCP configs, secrets, or temporary screenshots).
+- **Never deploy** publicly without explicit user instruction.
+- **Never force-push** or overwrite unrelated Git history.
+- **Do not install** additional agent skills, plugins, or unnecessary npm dependencies without approval.
+- **Do not use** static images or video as substitutes for procedural Three.js geometry.
+
+## 3. Design Direction & Quality Standards
+
+- Provisional tokens live in `app/globals.css` and `config/orbital.ts` (`#08080C` void, `#A89BE8` primary orbital lavender, `#665B9B` secondary violet, `#F0EFF5` / `#9693A5` typography).
+- Avoid generic AI aesthetics: excessive neon, cyberpunk HUD clutter, heavy post-processing bloom, generic SaaS card grids, or decorative middle-dot eyebrows.
+- Maintain generous negative space and crisp mathematical hierarchy across desktop (`1920×1080`, `1440×900`), tablet (`768×1024`), and mobile (`390×844`).
+- Preserve full accessibility: semantic HTML, conventional `AccessibleNavBar`, keyboard shortcuts (`1–6`, `Esc`, `R`/`0`), visible `:focus-visible` states, `prefers-reduced-motion`, and `WebGLFallback`.
+
+## 4. Architectural Boundaries
+
+- `config/` — Declarative parameters only (`destinations.ts`, `orbital.ts`, `motion.ts`). No Three.js runtime objects.
+- `lib/` — Pure math and browser capability utilities (`orbital-math.ts`, `webgl.ts`). No React state.
+- `components/orbital/` — R3F scene graph, shaders, zero-allocation `useFrame` loops, GSAP camera orchestration.
+- `components/navigation/` & `components/ui/` — Accessible DOM chrome, variation switcher, destination preview, SVG fallback.
+- **Animation separation:** R3F `useFrame` owns continuous orbital simulation; GSAP owns discrete timelines, camera transitions, and drawer entrances. Never let `OrbitControls` and GSAP tween the camera concurrently.
+- **Zero-allocation loop rule:** Never allocate `THREE.Vector3`, `THREE.Quaternion`, geometries, or materials inside `useFrame`, and avoid calling React `setState` on every frame. Always dispose GPU resources and revert GSAP contexts on unmount.
+
+## 5. Relevant Workspace Skills
+
+- `.agents/skills/frontend-design/SKILL.md`
+- `.agents/skills/threejs/SKILL.md`
+- `.agents/skills/gsap-web/SKILL.md`
+- Global `chrome-devtools` MCP server + plugin skills
+
+## 6. Testing & Verification Standards
+
+- Never claim tests or performance targets passed without running them.
+- Every UI/3D change must pass `npm run typecheck`, `npm run build`, and real browser verification (console error inspection, visual screenshots, interaction checks, responsive viewport verification, reduced-motion check).
+
+## 7. Git & Collaboration Workflow
+
+- Keep `main` stable; perform feature work on dedicated branches (currently `feature/orbital-motion-lab`).
+- Keep `README.md` synchronized with actual code (Graphify Free plan indexes `README.md`).
+- Update `docs/HANDOFF.md` and `docs/DECISIONS.md` before handing off between Antigravity and Codex.
+- Never assume another coding agent is running concurrently; always inspect `git status` and `docs/HANDOFF.md` before starting work.
