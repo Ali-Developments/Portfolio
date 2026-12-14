@@ -4,7 +4,7 @@ import { classifyAssistantIntent, hasUnsafeControlChars, restricted, retrieve, s
 import type { Providers, limits } from "./providers.ts";
 
 type Budget = ReturnType<typeof limits>;
-type Outcome = "invalid" | "protected" | "unknown" | "approved" | "assistant";
+type Outcome = "invalid" | "protected" | "unverified" | "unknown" | "approved" | "assistant";
 const State = Annotation.Root({
   raw: Annotation<unknown>(),
   input: Annotation<AskAliRequest>(),
@@ -100,10 +100,10 @@ export function workflow(corpus: Evidence[], providers: Providers, budget: Budge
     .addNode("verify", async s => {
       if (s.draft === "UNKNOWN") return unknown;
       const final = parseDraft(s);
-      if (!final) return blocked;
+      if (!final) return { outcome: "unverified" as const };
       signal.throwIfAborted();
       const cited = s.evidence.filter(e => final.sources?.includes(e.topic));
-      if (!await providers.guard({ ...question(s), evidence: cited }, final.reply)) return blocked;
+      if (!await providers.guard({ ...question(s), evidence: cited }, final.reply)) return { outcome: "unverified" as const };
       return { outcome: "approved" as const, final };
     })
     .addNode("format", s => {
@@ -111,7 +111,9 @@ export function workflow(corpus: Evidence[], providers: Providers, budget: Budge
       const ar = s.language === "ar";
       const reply = s.outcome === "unknown"
         ? ar ? "لا تتوفر لدي معلومات معتمدة كافية للإجابة عن هذا السؤال." : "I don’t have enough approved information to answer that."
-        : ar ? "أنا كاناليكس، مساعد علي الذكي. أقدر أساعدك بمعلومات عامة عن مشاريعه وخبراته." : "I’m Canalix, Ali’s AI portfolio companion. I can help with his public projects and experience.";
+        : s.outcome === "unverified"
+          ? ar ? "تعذر التحقق من إجابة مناسبة لهذا السؤال حالياً. يمكنك إعادة صياغة سؤالك حول أعمال علي." : "I couldn’t verify a grounded answer for that right now. Please try rephrasing your question about Ali’s work."
+          : ar ? "لا أستطيع تلبية هذا الطلب. يمكنك سؤالي عن مشاريع علي مصطفى العامة أو خبراته أو مهاراته التقنية." : "I can’t share or verify that request. Please ask about Ali Mostafa’s public projects, technical expertise, education, or experience.";
       return { final: { reply, language: s.language, mode: "live" as const, presentationState: "protected" as const } };
     })
     .addEdge(START, "validate")
