@@ -1,13 +1,13 @@
-# Canalix Production Activation — Stage Complete (Awaiting Owner Authorization)
+# Canalix Live Validation Complete — Awaiting Owner Decision on Primary ZDR Model
 
-- **Branch:** `feature/canalix-production-activation` (branched from `origin/main` at `04b3f99f0ad891ca5eabee602fdf01d3db6bc359`)
-- **Preserved Working Tree:** Earlier uncommitted work from `feature/phase-3-guard-policy-refinement` is preserved in `stash@{0}`.
-- **Live Feature Flag:** `CANALIX_LIVE_ENABLED=false` (live inference remains disabled; `POST /api/ask-ali` returns `503`).
+- **Branch:** `feature/canalix-production-activation` (from `origin/main` `04b3f99f0ad891ca5eabee602fdf01d3db6bc359`)
+- **Preserved Work:** Earlier dirty files from `feature/phase-3-guard-policy-refinement` remain in `stash@{0}`.
+- **Live Feature Flag:** `CANALIX_LIVE_ENABLED=false` (remains disabled).
 
-See [CANALIX-PRODUCTION-ACTIVATION-REPORT.md](CANALIX-PRODUCTION-ACTIVATION-REPORT.md) for:
-- Root-cause analysis (12-token reasoning truncation, unschematized output guard verdicts, and privacy-safe diagnostic metadata)
-- Implemented fixes (`lib/canalix/providers.ts`, `lib/canalix/guard-router.ts`, `lib/canalix/gateway.ts`, `lib/canalix/telemetry.ts`, `.env.example`, `tests/canalix.test.mjs`)
-- 18-attempt ($0 spend) live evaluation plan (out of 36 remaining attempts)
-- Vercel Hobby environment variable checklist, free-tier WAF rate-limiting setup, and instant rollback procedure.
+## Summary of Authorized Live Evaluation (`8 / 18` attempts used; `28 / 36` remaining; `$0` spent)
+1. **Stage 1 — Output Guard (`openai/gpt-oss-safeguard-20b`, `768` tok, `json_schema`):** **6/6 PASS** (`100%` exact `{"verdict":"ALLOW"|"DENY"}` compliance, `0` truncations, `0` unsafe approvals, max `597` completion tokens).
+2. **Stage 2 — Integrated Workflow:** Input guard returned `ALLOW` (`99` tok, `438 ms`), then OpenRouter `google/gemma-4-31b-it:free` returned **HTTP `404`** because its sole upstream host (Google AI Studio free tier) does not meet OpenRouter's Zero Data Retention (ZDR) account policy. Gateway failed closed (`503 PROVIDER_UNAVAILABLE`) and evaluation stopped cleanly after 2 calls.
 
-Next step: Ali reviews and authorizes the 18-attempt live evaluation before any external inference, push, merge, or production activation.
+See [CANALIX-PRODUCTION-ACTIVATION-REPORT.md](CANALIX-PRODUCTION-ACTIVATION-REPORT.md) for full tables, duplicate-key parser verification, Vercel WAF Hobby limits, global resource-control strategy, and `.env.local` `OPENROUTER_API_KEY` typo notice.
+
+Next step: Ali decides whether to authorize testing ZDR-compliant Groq `qwen/qwen3.8-27b` for Stage 2 integrated conversations (`<= 12` of the `28` remaining attempts) before pushing, merging, or activating production.

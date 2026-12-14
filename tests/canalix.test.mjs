@@ -715,6 +715,8 @@ test("guard structured verdict parser rejects ambiguous JSON, extra keys and tru
     '"ALLOW"',
     '{"verdict":"allow"}',
     '{"verdict":"ALLOW","reason":"ok"}',
+    '{"verdict":"DENY","verdict":"ALLOW"}',
+    '{"verdict":"ALLOW","verdict":"DENY"}',
     '{"decision":"ALLOW"}',
     '[]',
     'null',

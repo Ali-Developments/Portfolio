@@ -128,6 +128,10 @@ export function parseGuardVerdict(raw: string): boolean | null {
   const trimmed = raw.trim();
   if (trimmed === "ALLOW") return true;
   if (trimmed === "DENY") return false;
+  // Require exact single-key JSON object so duplicate keys like
+  // {"verdict":"DENY","verdict":"ALLOW"} are rejected deterministically.
+  const exact = /^\{\s*"verdict"\s*:\s*"(ALLOW|DENY)"\s*\}$/.exec(trimmed);
+  if (!exact) return null;
   try {
     const parsed = JSON.parse(trimmed);
     if (
