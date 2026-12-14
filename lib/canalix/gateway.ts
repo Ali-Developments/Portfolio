@@ -5,6 +5,7 @@ import type { Evidence } from "./knowledge.ts";
 import { boundedText, limits, type Providers } from "./providers.ts";
 import { guardRouter } from "./guard-router.ts";
 import { routerAdapter } from "./router.ts";
+import { emit } from "./telemetry.ts";
 
 const FORBIDDEN_IP_HEADERS = new Set([
   "authorization",
@@ -107,10 +108,8 @@ export function gateway(corpus: Evidence[], env: NodeJS.ProcessEnv, factory?: Fa
   let inFlight = 0;
   const bindGuard = guardRouter(env);
   return async (request: Request) => {
-    if (env.CANALIX_LIVE_ENABLED !== "true") return fail(503, "PROVIDER_UNAVAILABLE");
-    // Stateless origin, content-type, and content-length checks run BEFORE rate-limit
-    // admission so cross-site CSRF form/beacon requests cannot exhaust visitor buckets.
     if (!isSameOriginRequest(request)) return fail(403, "SCOPE_BLOCKED");
+    if (env.CANALIX_LIVE_ENABLED !== "true") return fail(503, "PROVIDER_UNAVAILABLE");
     if (!/^application\/json(?:;\s*charset=utf-8)?$/i.test(request.headers.get("content-type") ?? ""))
       return fail(415, "INVALID_INPUT");
     const rawLength = request.headers.get("content-length")?.trim();
@@ -121,21 +120,34 @@ export function gateway(corpus: Evidence[], env: NodeJS.ProcessEnv, factory?: Fa
     if (inFlight >= 8 || !admit(resolveClientBucket(request, env))) return fail(429, "RATE_LIMITED");
 
     inFlight++;
+    const started = Date.now();
     let signal = request.signal;
     let stage: AskAliErrorCode = "PROVIDER_UNAVAILABLE";
     try {
       // LangChain can enable tracing via environment variables. Keep requests local.
-      if (isTracingEnabled(env)) return fail(503, stage);
+      if (isTracingEnabled(env)) {
+        emit(env, { event: "request", status: 503, code: stage, latencyMs: Date.now() - started });
+        return fail(503, stage);
+      }
       const budget = limits(env);
       signal = AbortSignal.any([request.signal, AbortSignal.timeout(budget.timeout)]);
       let raw: unknown;
       try {
         raw = JSON.parse(await boundedText(request.body, 32768, signal));
       } catch {
-        return signal.aborted ? fail(504, "TIMEOUT") : fail(400, "INVALID_INPUT");
+        const status = signal.aborted ? 504 : 400;
+        const code: AskAliErrorCode = signal.aborted ? "TIMEOUT" : "INVALID_INPUT";
+        emit(env, { event: "request", status, code, latencyMs: Date.now() - started });
+        return fail(status, code);
       }
-      if (!validate(raw, budget)) return fail(400, "INVALID_INPUT");
-      if (!corpus.length) return fail(503, "PROVIDER_UNAVAILABLE");
+      if (!validate(raw, budget)) {
+        emit(env, { event: "request", status: 400, code: "INVALID_INPUT", latencyMs: Date.now() - started });
+        return fail(400, "INVALID_INPUT");
+      }
+      if (!corpus.length) {
+        emit(env, { event: "request", status: 503, code: "PROVIDER_UNAVAILABLE", latencyMs: Date.now() - started });
+        return fail(503, "PROVIDER_UNAVAILABLE");
+      }
       stage = "GUARD_UNAVAILABLE";
       const guard = factory ? null : bindGuard(signal);
       stage = "PROVIDER_UNAVAILABLE";
@@ -154,9 +166,17 @@ export function gateway(corpus: Evidence[], env: NodeJS.ProcessEnv, factory?: Fa
       }, budget, signal);
       const state = await graph.invoke({ raw }, { recursionLimit: 12, signal });
       signal.throwIfAborted();
-      return state.final ? json(state.final) : fail(400, "INVALID_INPUT");
+      if (state.final) {
+        emit(env, { event: "request", status: 200, state: state.final.presentationState, latencyMs: Date.now() - started });
+        return json(state.final);
+      }
+      emit(env, { event: "request", status: 400, code: "INVALID_INPUT", latencyMs: Date.now() - started });
+      return fail(400, "INVALID_INPUT");
     } catch {
-      return signal.aborted ? fail(504, "TIMEOUT") : fail(503, stage);
+      const status = signal.aborted ? 504 : 503;
+      const code: AskAliErrorCode = signal.aborted ? "TIMEOUT" : stage;
+      emit(env, { event: "request", status, code, latencyMs: Date.now() - started });
+      return fail(status, code);
     } finally {
       inFlight--;
     }

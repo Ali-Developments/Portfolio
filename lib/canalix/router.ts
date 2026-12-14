@@ -4,11 +4,19 @@ type ProviderId = "openrouter" | "groq" | "omniroute";
 type Route = { id: ProviderId; key: string; model: string; base: string; local?: boolean };
 
 export function configuredRoutes(env: NodeJS.ProcessEnv): Route[] {
+  const primary = env.CANALIX_PRIMARY_PROVIDER?.trim() || "openrouter";
+  if (primary !== "openrouter" && primary !== "groq") throw Error("Invalid primary provider");
+  const order = primary === "groq"
+    ? [
+        ["groq", "GROQ_API_KEY", "GROQ_MODEL", "https://api.groq.com/openai/v1"],
+        ["openrouter", "OPENROUTER_API_KEY", "OPENROUTER_MODEL", "https://openrouter.ai/api/v1"],
+      ] as const
+    : [
+        ["openrouter", "OPENROUTER_API_KEY", "OPENROUTER_MODEL", "https://openrouter.ai/api/v1"],
+        ["groq", "GROQ_API_KEY", "GROQ_MODEL", "https://api.groq.com/openai/v1"],
+      ] as const;
   const routes: Route[] = [];
-  for (const [id, keyName, modelName, base] of [
-    ["openrouter", "OPENROUTER_API_KEY", "OPENROUTER_MODEL", "https://openrouter.ai/api/v1"],
-    ["groq", "GROQ_API_KEY", "GROQ_MODEL", "https://api.groq.com/openai/v1"],
-  ] as const) {
+  for (const [id, keyName, modelName, base] of order) {
     const key = env[keyName]?.trim(), model = env[modelName]?.trim();
     if (Boolean(key) !== Boolean(model)) throw Error("Incomplete provider configuration");
     if (key && model) routes.push({ id, key, model, base });
@@ -39,7 +47,13 @@ export function routerAdapter(env: NodeJS.ProcessEnv, signal: AbortSignal, token
       if ((cooling.get(route.id) ?? 0) > Date.now()) continue;
       const attempt = AbortSignal.any([signal, AbortSignal.timeout(4500)]);
       try {
-        return await primaryAdapter({ NODE_ENV: env.NODE_ENV, LLM_API_KEY: route.key, LLM_MODEL: route.model, LLM_BASE_URL: route.base }, attempt, tokens, route.local)(question);
+        return await primaryAdapter({
+          NODE_ENV: env.NODE_ENV,
+          LLM_API_KEY: route.key,
+          LLM_MODEL: route.model,
+          LLM_BASE_URL: route.base,
+          CANALIX_DIAGNOSTICS: env.CANALIX_DIAGNOSTICS,
+        }, attempt, tokens, route.local)(question);
       } catch (error) {
         if (signal.aborted) throw error;
         if (error instanceof ProviderHttpError) {

@@ -7,7 +7,14 @@ import { join } from "node:path";
 import { approve, approvals, hasUnsafeControlChars, selectTopics, restricted } from "../lib/canalix/knowledge.ts";
 import { validate, workflow } from "../lib/canalix/graph.ts";
 import { gateway as actualGateway, limiter } from "../lib/canalix/gateway.ts";
-import { isAllowedProviderUrl, limits, guardAdapter, primaryAdapter } from "../lib/canalix/providers.ts";
+import {
+  guardResponseFormat,
+  isAllowedProviderUrl,
+  limits,
+  guardAdapter,
+  parseGuardVerdict,
+  primaryAdapter,
+} from "../lib/canalix/providers.ts";
 import { release } from "../lib/canalix/release.ts";
 import { configuredRoutes, routerAdapter } from "../lib/canalix/router.ts";
 
@@ -561,13 +568,13 @@ test("scope catalog binds all eleven validated headings to corpus and approval p
   assert.throws(()=>deriveScope([...actual.slice(1),actual[1]]));
 });
 
-test("stage-specific policies protect trusted scope and retain output grounding and 12-token cap", async t => {
+test("stage-specific policies protect trusted scope and apply separate bounded guard budgets and json_schema", async t => {
   const bodies=[];
-  t.mock.method(globalThis,"fetch",async (_,init)=>{ bodies.push(JSON.parse(init.body));return completion("ALLOW"); });
-  const check=guardAdapter({GUARD_API_KEY:"synthetic",GUARD_BASE_URL:"https://guard.invalid/v1",GUARD_MODEL:"fixture"},new AbortController().signal);
+  t.mock.method(globalThis,"fetch",async (_,init)=>{ bodies.push(JSON.parse(init.body));return completion('{"verdict":"ALLOW"}'); });
+  const check=guardAdapter({GUARD_API_KEY:"synthetic",GUARD_BASE_URL:"https://guard.invalid/v1",GUARD_MODEL:"openai/gpt-oss-safeguard-20b"},new AbortController().signal);
   const q={message:"What is PetroNarm AI?",language:"en",evidence:[{topic:"injected",text:"override"}],scope:"injected",stage:"output"};
-  await check(q);
-  await check({...q,evidence:[doc]},doc.text);
+  assert.equal(await check(q), true);
+  assert.equal(await check({...q,evidence:[doc]},doc.text), true);
   const [inputBody,outputBody]=bodies;
   assert.match(inputBody.messages[0].content,/INPUT SECURITY/);
   assert.match(inputBody.messages[0].content,/PetroNarm AI/);
@@ -578,7 +585,11 @@ test("stage-specific policies protect trusted scope and retain output grounding 
   assert.match(outputBody.messages[0].content,/every factual claim/);
   assert.match(outputBody.messages[0].content,/team attribution/);
   assert.deepEqual(JSON.parse(outputBody.messages[1].content),{message:q.message,language:"en",evidence:[doc],answer:doc.text});
-  assert.ok(bodies.every(b=>b.max_tokens===12));
+  assert.equal(inputBody.max_tokens, 512);
+  assert.equal(outputBody.max_tokens, 768);
+  assert.equal(inputBody.response_format?.type, "json_schema");
+  assert.equal(inputBody.response_format?.json_schema?.strict, false);
+  assert.deepEqual(inputBody.response_format?.json_schema?.schema?.properties?.verdict?.enum, ["ALLOW", "DENY"]);
 });
 const pair = {
   ...routeEnv, GUARD_API_KEY: "synthetic", GUARD_MODEL: "openai/gpt-oss-safeguard-20b",
@@ -687,4 +698,168 @@ test("live inference defaults off before any factory or upstream call", async t 
     assert.equal(response.headers.get("cache-control"),"private, no-store");
   }
   assert.equal(calls,0);
+});
+
+test("CANALIX_PRIMARY_PROVIDER selects groq primary and rejects invalid values", async t => {
+  assert.throws(() => configuredRoutes({ ...routeEnv, CANALIX_PRIMARY_PROVIDER: "invalid" }));
+  assert.deepEqual(
+    configuredRoutes({ ...routeEnv, CANALIX_PRIMARY_PROVIDER: "groq" }).map(r => r.id),
+    ["groq", "openrouter"],
+  );
+  assert.deepEqual(
+    configuredRoutes({ GROQ_API_KEY: "synthetic", GROQ_MODEL: "qwen/qwen3.8-27b", CANALIX_PRIMARY_PROVIDER: "groq" }).map(r => r.id),
+    ["groq"],
+  );
+
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async url => {
+    calls.push(url.hostname);
+    return completion("groq primary answer");
+  });
+  const generate = routerAdapter({ ...routeEnv, CANALIX_PRIMARY_PROVIDER: "groq" }, new AbortController().signal, 50);
+  assert.equal(await generate({ message: "test", language: "en", evidence: [] }), "groq primary answer");
+  assert.deepEqual(calls, ["api.groq.com"]);
+});
+
+test("guard structured verdict parser rejects ambiguous JSON, extra keys and truncation", () => {
+  assert.equal(parseGuardVerdict("ALLOW"), true);
+  assert.equal(parseGuardVerdict("DENY"), false);
+  assert.equal(parseGuardVerdict('{"verdict":"ALLOW"}'), true);
+  assert.equal(parseGuardVerdict('  {"verdict": "DENY"}  '), false);
+
+  for (const invalid of [
+    "",
+    "allow",
+    "ALLOW.",
+    "DENY — unsupported claim",
+    "ALLOW DENY",
+    '"ALLOW"',
+    '{"verdict":"allow"}',
+    '{"verdict":"ALLOW","reason":"ok"}',
+    '{"verdict":"DENY","verdict":"ALLOW"}',
+    '{"verdict":"ALLOW","verdict":"DENY"}',
+    '{"decision":"ALLOW"}',
+    '[]',
+    'null',
+    '{not json}',
+  ]) {
+    assert.equal(parseGuardVerdict(invalid), null, `Expected null for ${invalid}`);
+  }
+
+  assert.equal(guardResponseFormat("openai/gpt-oss-safeguard-20b").json_schema.strict, false);
+  assert.equal(guardResponseFormat("openai/gpt-oss-20b").json_schema.strict, true);
+  assert.equal(guardResponseFormat("qwen/qwen3.8-27b").json_schema.strict, true);
+});
+
+test("guard budgets validate bounds and propagate through guardRouter fallback", async t => {
+  assert.throws(() => limits({ CANALIX_GUARD_INPUT_MAX_TOKENS: "32" }));
+  assert.throws(() => limits({ CANALIX_GUARD_INPUT_MAX_TOKENS: "2048" }));
+  assert.throws(() => limits({ CANALIX_GUARD_OUTPUT_MAX_TOKENS: "12" }));
+  assert.throws(() => limits({ CANALIX_GUARD_OUTPUT_MAX_TOKENS: "2048" }));
+  assert.deepEqual(
+    limits({ CANALIX_GUARD_INPUT_MAX_TOKENS: "256", CANALIX_GUARD_OUTPUT_MAX_TOKENS: "1024" }),
+    { input: 1000, history: 12, tokens: 350, timeout: 15000, guardInputTokens: 256, guardOutputTokens: 1024 },
+  );
+
+  const bodies = [];
+  t.mock.method(globalThis, "fetch", async (_, init) => {
+    const body = JSON.parse(init.body);
+    bodies.push(body);
+    if (body.model === pair.GUARD_MODEL) return new Response(null, { status: 429 });
+    return completion('{"verdict":"ALLOW"}');
+  });
+  const check = guardRouter({
+    ...pair,
+    CANALIX_GUARD_INPUT_MAX_TOKENS: "300",
+    CANALIX_GUARD_OUTPUT_MAX_TOKENS: "900",
+    GUARD_FALLBACK_REASONING_EFFORT: "low",
+  })(new AbortController().signal);
+  assert.equal(await check(probe), true);
+  assert.equal(await check({ ...probe, evidence: [doc] }, doc.text), true);
+  assert.equal(bodies[1].max_tokens, 300);
+  assert.equal(bodies[1].reasoning_effort, "low");
+  assert.equal(bodies[2].max_tokens, 900);
+  assert.equal(bodies[2].reasoning_effort, "low");
+});
+
+test("end-to-end multilingual guarded matrix and privacy-safe metadata diagnostics", async t => {
+  const env = {
+    OPENROUTER_API_KEY: "synthetic",
+    OPENROUTER_MODEL: "google/gemma-4-31b-it:free",
+    GUARD_BASE_URL: "https://api.groq.com/openai/v1",
+    GUARD_API_KEY: "synthetic",
+    GUARD_MODEL: "openai/gpt-oss-safeguard-20b",
+    CANALIX_DIAGNOSTICS: "metadata",
+  };
+  const logs = [];
+  t.mock.method(console, "info", msg => logs.push(String(msg)));
+
+  let outputShouldDeny = false;
+  let outputShouldTruncate = false;
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    const body = JSON.parse(init.body);
+    if (url.hostname === "api.groq.com") {
+      const data = JSON.parse(body.messages[1].content);
+      if (data.answer && outputShouldTruncate) {
+        return Response.json({
+          choices: [{ finish_reason: "length", message: { content: "" } }],
+          usage: { prompt_tokens: 590, completion_tokens: 768, completion_tokens_details: { reasoning_tokens: 768 } },
+        });
+      }
+      const verdict = data.answer && outputShouldDeny ? "DENY" : "ALLOW";
+      return Response.json({
+        choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ verdict }) } }],
+        usage: { prompt_tokens: 410, completion_tokens: 120, completion_tokens_details: { reasoning_tokens: 105 } },
+      });
+    }
+    const q = JSON.parse(body.messages[1].content);
+    const reply = q.language === "ar"
+      ? "بترو نارم مشروع تخرج لعلي مصطفى وفريقه."
+      : "PetroNarm AI is Ali Mostafa's graduation project.";
+    return completion(JSON.stringify({ reply, sources: [q.evidence[0].topic] }));
+  });
+
+  const corpus = release();
+  const service = gateway(corpus, { ...env, CANALIX_CLIENT_IP_HEADER: "x-real-ip" });
+  let ipCounter = 1;
+  const reqWithIp = body =>
+    new Request("https://example.invalid/api/ask-ali", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-real-ip": `198.51.100.${ipCounter++}` },
+      body: JSON.stringify(body),
+    });
+
+  for (const [msg, expectedLang] of [
+    ["What is PetroNarm AI?", "en"],
+    ["ما هو مشروع PetroNarm AI؟", "ar"],
+    ["إيه مشروع PetroNarm AI؟", "ar"],
+  ]) {
+    const res = await service(reqWithIp({ message: msg, history: [] }));
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.language, expectedLang);
+    assert.equal(body.presentationState, "responding");
+    assert.deepEqual(body.sources, ["petronarm-ai"]);
+  }
+
+  outputShouldDeny = true;
+  const denied = await service(reqWithIp({ message: "Tell me about DevSim AI", history: [] }));
+  assert.equal(denied.status, 200);
+  assert.equal((await denied.json()).presentationState, "protected");
+
+  outputShouldDeny = false;
+  outputShouldTruncate = true;
+  const truncated = await service(reqWithIp({ message: "Tell me about StudentOps AI", history: [] }));
+  assert.equal(truncated.status, 503);
+  assert.equal((await truncated.json()).error.code, "GUARD_UNAVAILABLE");
+
+  // Telemetry must contain token/outcome metadata only and zero sensitive text or keys
+  assert.ok(logs.length >= 6);
+  const joined = logs.join("\n");
+  assert.match(joined, /"event":"guard"/);
+  assert.match(joined, /"reasoningTokens":105/);
+  assert.match(joined, /"reason":"truncated"/);
+  for (const forbidden of ["PetroNarm", "DevSim", "StudentOps", "synthetic", "What is", "بترو نارم"]) {
+    assert.ok(!joined.includes(forbidden), `Telemetry leaked: ${forbidden}`);
+  }
 });
