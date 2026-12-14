@@ -35,6 +35,13 @@ pnpm-debug.log*
 /repos.json
 /Gemini_Generated_Image_*.jpeg
 /Gemini_Generated_Image_*.png
+/Ali_Mostafa_CV.pdf
+/DevSim AI_SKILL.md
+/StudentOps_AI_SKILL.md
+/SKILL.md
+/.agents/skills/devsim-portfolio/
+/.agents/skills/studentops-ai-portfolio/
+/.agents/skills/ali-personal-branding/
 *.pdf
 
 # Temporary browser recordings, traces, and scratch artifacts
@@ -44,4 +51,6 @@ pnpm-debug.log*
 *.heapsnapshot
 *.webm
 *.mp4
+!/public/videos/devsim-ai.mp4
+!/public/videos/studentops-ai.mp4
 /screenshots/

@@ -48,3 +48,44 @@
 - Keep one camera timeline at a time. Prioritize continuous simulation before projection. Integrate damped velocity analytically within the existing 50 ms time cap.
 - Keep the preview nonmodal for access to other destinations. Use the approved secondary color for small muted text and allow character shortcuts to be disabled.
 - Keep locked packages. R3F owns the deprecated clock. Recheck when a compatible upstream release changes it.
+
+## DEC-008: Phase 2 Production Hybrid Hero & Session-Scoped Intro
+- **Decision:** Export `PRODUCTION_HYBRID_VARIATION` in `config/motion.ts` (Variation C intro + Variation B geodesic signals + evolving core) without mutating `VARIATION_LIST`, and gate the formation intro once per browsing session via `sessionStorage`.
+- **Reason:** Preserves all 8 Phase 1 orbital tests and `/motion-lab` unchanged while giving returning visitors instant access to the live orbital hero without repeating the intro animation on every back-navigation.
+- **Approval Status:** Implemented on `feature/phase-2-portfolio-experience` (pending user visual approval and Codex review).
+
+## DEC-009: Privacy-Safe `/resume` Route Withholding Raw CV PDF
+- **Decision:** Build `/resume` (with `@media print` Save-as-PDF support and `?download=1` trigger) populated from verified CV facts while omitting the personal phone number and keeping `Ali_Mostafa_CV.pdf` out of `public/` and Git.
+- **Reason:** Prevents accidental public publication of personal phone contact details while still providing functional View Resume and Download Resume actions.
+- **Approval Status:** Implemented (raw PDF publication awaits explicit user authorization).
+
+## DEC-010: Separate Private Workspace Skills in `.gitignore`
+- **Decision:** Register `devsim-portfolio`, `studentops-ai-portfolio`, and `ali-personal-branding` under `.agents/skills/<name>/SKILL.md` for local Antigravity discovery while ignoring all three directories and root source markdown files in `.gitignore`.
+- **Reason:** Enables workspace-scoped skill discovery without committing private personal branding records or internal project reports to Git.
+- **Approval Status:** Implemented and verified via `npx skills list` and `git status`.
+
+## DEC-011: Orbital-Only Single-Screen Homepage & Concise Editorial Destinations
+- **Decision:** Remove all conventional scrolling sections below the hero on `/` so the Hybrid 3D Orbital System IS the portfolio interface, routing every orbital node directly to a dedicated page (`/work/devsim-ai`, `/work/studentops-ai`, `/work/petronarm-ai`, `/about`, `/expertise`, `/contact`) with a unified `← Back to Orbit` `DestinationShell` and unobtrusive `Index` popover. Simplify project pages to concise editorial presentations with one large, lightly framed clickable demo thumbnail (single play control, zero galleries/diagrams/tables).
+- **Reason:** Aligns the information architecture with the core creative thesis (*Intelligence in Motion — Everything is Connected*) so the site feels like an immersive interactive digital experience rather than technical documentation or a template scrolling portfolio.
+- **Alternatives Considered:** Keeping scrolling sections beneath the orbital hero and full technical documentation case studies (preserved in earlier commit `ccb82bd`).
+- **Trade-offs:** Deep technical breakdowns remain in GitHub READMEs and workspace skills rather than dominating the public portfolio pages; mobile viewports retain a compact 3×2 touch link strip and `Index` popover for effortless discoverability.
+- **Approval Status:** Implemented per user Creative Direction Revision (awaiting final visual approval before Codex review).
+
+## DEC-012: Web-Optimized Native HTML5 Video Modals Over External Drive Redirects
+- **Decision:** Transcode both demo videos with FFmpeg into web-standard H.264 (`yuv420p`, 30 fps, `+faststart`) + AAC MP4s under `public/videos/` (`devsim-ai.mp4` at `19.03 MB`, `studentops-ai.mp4` at `6.99 MB`) and play them in a strictly lazy-loaded native HTML5 `VideoDemoModal` using relative URLs (`/videos/*.mp4`), while retaining the official Google Drive links as secondary `Drive Mirror` fallbacks.
+- **Reason:** Eliminates clunky external Google Drive redirects so visitors stay immersed inside the portfolio while keeping initial page load weight at `0` video bytes (the `<video>` element does not mount until the modal opens).
+- **Alternatives Considered:** Keeping external Google Drive links only, or provisioning Cloudflare R2 immediately.
+- **Trade-offs:** Combined repo weight increases by `26.02 MB`, which fits cleanly inside GitHub (`< 50 MB` warning / `< 100 MB` limit), Cloudflare Pages (`< 25 MB`/file), and Vercel static limits with zero extra infrastructure or paid services. If additional demos or high traffic are added later, moving only the MP4 URLs to Cloudflare R2 (10 GB free storage, \$0 egress) requires changing just `localVideoSrc` in `config/case-studies.ts`.
+- **Approval Status:** Implemented locally on `feature/phase-2-portfolio-experience` and verified in live desktop & mobile Chrome (not pushed or deployed).
+
+## DEC-013: Final Public Content & UI Simplification (Exclusive PetroNarm AI Branding, Thumbnail-Only Demo Trigger, No Private Repo Links)
+- **Decision:** Standardize all public-facing branding on `PetroNarm AI` (removing `PW-ADAPT` from visible UI, metadata, and `/resume`), remove standalone `Watch Demo` buttons, Google Drive Mirror links, and private GitHub repository links from all three project pages (along with empty `.action-row` containers), while preserving the clickable 16:9 project thumbnails, native lazy-loaded HTML5 video modals, and personal GitHub profile links on `/contact` and `/resume`.
+- **Reason:** Prevents dead/404 links to private repositories, eliminates redundant demo buttons and external video redirects, and establishes crisp, consistent product branding across every route.
+- **Approval Status:** Implemented locally on `feature/phase-2-portfolio-experience` and verified across all routes in live Chrome (awaiting visual approval before push/merge).
+
+## DEC-014 — Phase 2 review
+
+- Use the destination record for paths, keyboard numbers and labels. Keep Index presentation order independent. Prefetch on selection during the existing camera glide.
+- Keep detailed case study records on the server. Mount the native modal only after thumbnail activation. Reset media explicitly on unmount. Cache unversioned MP4s for one hour.
+- Preserve the lab for regression checks while omitting it from public navigation and indexing. A deployment rule is required for actual access exclusion.
+- See [review evidence and release gates](PHASE-2-ENGINEERING-REVIEW.md). Local changes await approval.

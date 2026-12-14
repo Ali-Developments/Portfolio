@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Space_Grotesk, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
+import "./portfolio.css";
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
@@ -17,9 +18,22 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Ali Mostafa — Motion Lab",
+  title: {
+    default: "Ali Mostafa — AI Engineer | Agentic AI & Intelligent Systems",
+    template: "%s — Ali Mostafa",
+  },
   description:
-    "Interactive 3D orbital motion laboratory exploring interconnected intelligent systems.",
+    "Portfolio of Ali Mostafa, AI Engineer specializing in Agentic AI, multi-agent orchestration, tool-grounded LLM systems, and verifiable intelligent architectures.",
+  keywords: [
+    "Ali Mostafa",
+    "AI Engineer",
+    "Agentic AI",
+    "Multi-Agent Systems",
+    "LangGraph",
+    "DevSim AI",
+    "StudentOps AI",
+    "PetroNarm AI",
+  ],
 };
 
 export const viewport: Viewport = {

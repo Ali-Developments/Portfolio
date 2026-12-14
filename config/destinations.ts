@@ -10,6 +10,7 @@ export type DestinationCategory = "Featured System" | "Profile";
 
 export interface DestinationConfig {
   id: DestinationId;
+  href: string;
   name: string;
   shortName: string;
   category: DestinationCategory;
@@ -23,6 +24,7 @@ export interface DestinationConfig {
 export const DESTINATIONS: readonly DestinationConfig[] = [
   {
     id: "petronarm-ai",
+    href: "/work/petronarm-ai",
     name: "PetroNarm AI",
     shortName: "PetroNarm AI",
     category: "Featured System",
@@ -36,6 +38,7 @@ export const DESTINATIONS: readonly DestinationConfig[] = [
   },
   {
     id: "devsim-ai",
+    href: "/work/devsim-ai",
     name: "DevSim AI",
     shortName: "DevSim AI",
     category: "Featured System",
@@ -49,6 +52,7 @@ export const DESTINATIONS: readonly DestinationConfig[] = [
   },
   {
     id: "studentops-ai",
+    href: "/work/studentops-ai",
     name: "StudentOps AI",
     shortName: "StudentOps AI",
     category: "Featured System",
@@ -62,6 +66,7 @@ export const DESTINATIONS: readonly DestinationConfig[] = [
   },
   {
     id: "technical-expertise",
+    href: "/expertise",
     name: "Technical Expertise",
     shortName: "Expertise",
     category: "Profile",
@@ -75,6 +80,7 @@ export const DESTINATIONS: readonly DestinationConfig[] = [
   },
   {
     id: "about-me",
+    href: "/about",
     name: "About Me",
     shortName: "About Me",
     category: "Profile",
@@ -88,6 +94,7 @@ export const DESTINATIONS: readonly DestinationConfig[] = [
   },
   {
     id: "contact",
+    href: "/contact",
     name: "Contact",
     shortName: "Contact",
     category: "Profile",
