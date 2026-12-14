@@ -61,6 +61,7 @@ export interface AskAliErrorPayload {
     code: AskAliErrorCode;
     message: string;
     retryable: boolean;
+    retryAfterSeconds?: number;
   };
 }
 

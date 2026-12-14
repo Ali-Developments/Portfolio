@@ -859,6 +859,62 @@ test("evidence-aware retrieval, ordinal follow-ups, 429 rate-limit and concurren
   await Promise.all(inFlightReqs);
 });
 
+test("Phase 4: independent input/output guard routing, compact policies, and localized 429 retryAfterSeconds", async t => {
+  const seen = [];
+  let force429 = false;
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    const body = JSON.parse(init.body);
+    seen.push({ host: url.hostname, model: body.model, effort: body.reasoning_effort, policyLen: body.messages[0].content.length });
+    if (body.model === "openai/gpt-oss-safeguard-20b" && force429) {
+      return new Response(null, { status: 429, headers: { "Retry-After": "42" } });
+    }
+    if (url.hostname === "api.groq.com" && body.model === "qwen/qwen3.8-27b") {
+      return completion(JSON.stringify({ reply: "Ali Mostafa is an AI Engineer.", sources: ["profile"] }));
+    }
+    return completion(JSON.stringify({ verdict: "ALLOW" }));
+  });
+
+  const env = {
+    CANALIX_LIVE_ENABLED: "true",
+    CANALIX_PRIMARY_PROVIDER: "groq",
+    GROQ_API_KEY: "synthetic",
+    GROQ_MODEL: "qwen/qwen3.8-27b",
+    GUARD_BASE_URL: "https://api.groq.com/openai/v1",
+    GUARD_API_KEY: "synthetic",
+    GUARD_MODEL: "openai/gpt-oss-safeguard-20b",
+    GUARD_INPUT_MODEL: "openai/gpt-oss-20b",
+    GUARD_INPUT_REASONING_EFFORT: "low",
+    CANALIX_CLIENT_IP_HEADER: "x-real-ip",
+  };
+  const service = actualGateway(release(), env);
+
+  const ok = await service(new Request("https://example.invalid/api/ask-ali", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-real-ip": "198.51.100.71" },
+    body: JSON.stringify({ message: "Who is Ali?", history: [] }),
+  }));
+  assert.equal(ok.status, 200);
+  assert.equal(seen[0].model, "openai/gpt-oss-20b");
+  assert.equal(seen[0].effort, "low");
+  assert.equal(seen[1].model, "qwen/qwen3.8-27b");
+  assert.equal(seen[2].model, "openai/gpt-oss-safeguard-20b");
+  assert.equal(seen[2].effort, undefined);
+  assert.ok(seen[0].policyLen < 1300, `Expected compact input policy, got ${seen[0].policyLen}`);
+
+  force429 = true;
+  const ar429 = await service(new Request("https://example.invalid/api/ask-ali", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-real-ip": "198.51.100.72" },
+    body: JSON.stringify({ message: "مين علي؟", history: [] }),
+  }));
+  assert.equal(ar429.status, 429);
+  assert.equal(ar429.headers.get("retry-after"), "42");
+  const arBody = await ar429.json();
+  assert.equal(arBody.error.code, "RATE_LIMITED");
+  assert.equal(arBody.error.retryAfterSeconds, 42);
+  assert.match(arBody.error.message, /42 ثانية/);
+});
+
 test("guard structured verdict parser rejects ambiguous JSON, extra keys and truncation", () => {
   assert.equal(parseGuardVerdict("ALLOW"), true);
   assert.equal(parseGuardVerdict("DENY"), false);

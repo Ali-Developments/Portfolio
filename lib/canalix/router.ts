@@ -42,6 +42,7 @@ export function routerAdapter(env: NodeJS.ProcessEnv, signal: AbortSignal, token
   if (!routes.length) throw Error("No conversational provider");
   const cooling = new Map<ProviderId, number>();
   return async question => {
+    let lastRateLimit: ProviderHttpError | null = null;
     for (const route of routes) {
       signal.throwIfAborted();
       if ((cooling.get(route.id) ?? 0) > Date.now()) continue;
@@ -61,12 +62,14 @@ export function routerAdapter(env: NodeJS.ProcessEnv, signal: AbortSignal, token
             (error.status === 402 && env.CANALIX_ALLOW_CREDIT_FALLBACK === "true" &&
               ["openrouter_credits", "insufficient_credits"].includes(error.code ?? ""));
           if (!eligible) throw error;
+          if (error.status === 429) lastRateLimit = error;
           cooling.set(route.id, cooldown(error.retryAfter, Date.now()));
         } else if (attempt.aborted || error instanceof TypeError) {
           cooling.set(route.id, Date.now() + 5000);
         } else throw error;
       }
     }
+    if (lastRateLimit) throw lastRateLimit;
     throw Error("Conversational providers unavailable");
   };
 }

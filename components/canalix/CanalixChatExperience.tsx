@@ -41,6 +41,8 @@ interface ErrorNotice {
   message: string;
   retryable: boolean;
   failedPrompt: string;
+  language: "en" | "ar";
+  retryAfterSeconds?: number;
 }
 
 export function CanalixChatExperience() {
@@ -55,11 +57,13 @@ export function CanalixChatExperience() {
   const [isLoading, setIsLoading] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
   const [errorNotice, setErrorNotice] = useState<ErrorNotice | null>(null);
+  const [retryCountdown, setRetryCountdown] = useState(0);
   const [canalixExpression, setCanalixExpression] =
     useState<CanalixExpression>("welcome");
 
   const abortRef = useRef<AbortController | null>(null);
   const settleTimerRef = useRef<number | null>(null);
+  const lastSubmitRef = useRef<{ text: string; at: number }>({ text: "", at: 0 });
   const threadEndRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const lastMsgRef = useRef<HTMLElement | null>(null);
@@ -144,6 +148,11 @@ export function CanalixChatExperience() {
     async (rawText: string, retry = false) => {
       const trimmed = rawText.trim();
       if (!trimmed || isLoading || abortRef.current) return;
+      const now = Date.now();
+      if (!retry && lastSubmitRef.current.text === trimmed && now - lastSubmitRef.current.at < 800) {
+        return;
+      }
+      lastSubmitRef.current = { text: trimmed, at: now };
 
       if (trimmed.length > ASK_ALI_LIMITS.maxMessageChars) {
         setCanalixExpression("error");
@@ -152,6 +161,7 @@ export function CanalixChatExperience() {
           message: `Keep questions within ${ASK_ALI_LIMITS.maxMessageChars} characters.`,
           retryable: false,
           failedPrompt: trimmed,
+          language: detectMessageLanguage(trimmed),
         });
         return;
       }
@@ -165,7 +175,13 @@ export function CanalixChatExperience() {
       abortRef.current = controller;
 
       const userLang = detectMessageLanguage(trimmed);
-      const historyPayload: AskAliHistoryTurn[] = (retry ? messages.slice(0, -1) : messages)
+      const baseMessages =
+        !retry && errorNotice && messages.length > 0 && messages[messages.length - 1].role === "user"
+          ? messages.slice(0, -1)
+          : retry
+            ? messages.slice(0, -1)
+            : messages;
+      const historyPayload: AskAliHistoryTurn[] = baseMessages
         .slice(-ASK_ALI_LIMITS.maxHistoryTurns)
         .map((m) => ({ role: m.role, content: m.content }));
 
@@ -220,19 +236,25 @@ export function CanalixChatExperience() {
         }
         setCanalixExpression("error");
         if (err instanceof AskAliClientError) {
+          setRetryCountdown(err.retryAfterSeconds ?? 0);
           setErrorNotice({
             code: err.code,
             message: err.message,
             retryable: err.retryable,
             failedPrompt: trimmed,
+            language: userLang,
+            retryAfterSeconds: err.retryAfterSeconds,
           });
         } else {
+          setRetryCountdown(0);
           setErrorNotice({
             code: "INTERNAL_ERROR",
-            message:
-              "Canalix is temporarily unavailable. Try again shortly or explore the orbital portfolio directly.",
+            message: userLang === "ar"
+              ? "كاناليكس غير متاح مؤقتًا. أعد المحاولة بعد قليل أو تصفح المشاريع مباشرة."
+              : "Canalix is temporarily unavailable. Try again shortly or explore the orbital portfolio directly.",
             retryable: true,
             failedPrompt: trimmed,
+            language: userLang,
           });
         }
       } finally {
@@ -260,8 +282,16 @@ export function CanalixChatExperience() {
     textareaRef.current?.focus();
   }, []);
 
+  useEffect(() => {
+    if (retryCountdown <= 0) return;
+    const timer = window.setInterval(() => {
+      setRetryCountdown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [retryCountdown]);
+
   const handleRetry = useCallback(() => {
-    if (!errorNotice) return;
+    if (!errorNotice || retryCountdown > 0) return;
     const retryText = errorNotice.failedPrompt;
     setMessages((prev) =>
       prev.length > 0 && prev[prev.length - 1].role === "user"
@@ -270,7 +300,7 @@ export function CanalixChatExperience() {
     );
     setErrorNotice(null);
     void submitPrompt(retryText, true);
-  }, [errorNotice, submitPrompt]);
+  }, [errorNotice, retryCountdown, submitPrompt]);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (!event.nativeEvent.isComposing && event.key === "Enter" && !event.shiftKey) {
@@ -469,11 +499,17 @@ export function CanalixChatExperience() {
             )}
 
             {errorNotice && (
-              <div className="ask-error-card" role="alert">
+              <div
+                className="ask-error-card"
+                role="alert"
+                dir={errorNotice.language === "ar" ? "rtl" : "ltr"}
+              >
                 <div className="canalix-error-lead">
                   <CanalixAvatar expression="error" size={32} />
                   <div>
-                    <p className="ask-error-title">Canalix unavailable</p>
+                    <p className="ask-error-title">
+                      {errorNotice.language === "ar" ? "كاناليكس غير متاح حاليًا" : "Canalix unavailable"}
+                    </p>
                     <p className="ask-error-text">{errorNotice.message}</p>
                   </div>
                 </div>
@@ -481,9 +517,16 @@ export function CanalixChatExperience() {
                   <button
                     type="button"
                     className="minimal-control-btn"
+                    disabled={retryCountdown > 0}
                     onClick={handleRetry}
                   >
-                    Try again
+                    {retryCountdown > 0
+                      ? errorNotice.language === "ar"
+                        ? `أعد المحاولة خلال ${retryCountdown} ثانية`
+                        : `Try again in ${retryCountdown}s`
+                      : errorNotice.language === "ar"
+                        ? "أعد المحاولة"
+                        : "Try again"}
                   </button>
                 )}
               </div>
