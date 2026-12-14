@@ -5,15 +5,46 @@ const topics = {
   "devsim-ai": /dev\s*sim|ديف\s*سيم/i,
   "studentops-ai": /student\s*ops|ستي?ودنت\s*[اأآ]?وبس|ستي?ودنت\s*ا?بس|شؤون الطلاب/i,
   "petronarm-ai": /petro\s*narm|بترو\s*نارم/i,
-  education: /educat|university|degree|course|studied|training|دراس|درس|اتعلم|تعليم|جامعة|جامعه|كلية|تخرج/i,
-  research: /research|pdco|experiment|بحث|أبحاث|ابحاث/i,
-  experience: /experience|intern|volunteer|career|employment|خبر|تدريب|تطوع|اشتغل/i,
-  expertise: /skills?|expertise|technolog|stack|agentic|multi.agent|langgraph|specializ|rag\b|مهار|تقني|تخصص|تكنولوج|وكلاء|ذكاء/i,
-  achievements: /award|achiev|honor|activit|جائز|جوائز|إنجاز|انجاز|نشاط/i,
-  contact: /contact|reach|email|linkedin|تواصل|اكلم|أكلم|ايميل|بريد/i,
-  profile: /who is ali|background|profile|resume|about ali|introduce|engineering principles|artificial intelligence engineering|فلسف|مبادئ|مين علي|من هو علي|نبذ|عرفني/i,
-  "professional-faq": /opportunit|open to|availability|available|متاح|فرص/i,
+  education: /educat|university|college|degree|gpa|cgpa|stud(?:y|ied)|course|training|graduat|دراس|درس|اتعلم|تعليم|جامع[ةه]|كلي[ةه]|تخرج|تقدير/i,
+  research: /research|pdco|experiment|scientific|بحث|ابحاث|تجارب/i,
+  experience: /experience|intern(?:ship)?|volunteer|career|employment|work history|qualidev|خبر[ةه]?|تدريب|تطوع|اشتغل|بيشتغل|شغال|شغل/i,
+  expertise: /skills?|expertise|technolog|tech stack|stack|framework|tool|agentic|multi[\s-]?agent|langgraph|specializ|rag\b|llm|مهار|تقني|تخصص|يتخصص|تكنولوج|وكلاء|ذكاء|ادوات/i,
+  achievements: /award|achiev|honor|recogni|activit|جائز|جوائز|انجاز|نشاط|تكريم/i,
+  contact: /contact|reach|email|linkedin|github|resume|\bcv\b|تواصل|اكلم|ايميل|بريد|سي في/i,
+  profile: /who\s+(?:is|'?s)\s+ali|about\s+(?:ali|him)|tell me about (?:ali|him)|who is he|background|bio(?:graphy)?|profile|summary|overview|introduce(?:\s+ali)?|engineering principles|artificial intelligence engineering|فلسف|مبادئ|مين علي|من هو علي|نبذ|عرفني(?:\s+ب?علي)?|احكيلي عن علي|مجاله ايه/i,
+  "professional-faq": /opportunit|open to|availability|available|hiring|hire|متاح|فرص/i,
 };
+
+const GENERAL_PROJECTS_RE =
+  /\b(?:projects?|built|portfolio|works?)\b|مشاريع|بنى ايه|عمل ايه|اعمال/i;
+
+const GREETING_RE =
+  /^(?:hi|hello|hey|good\s+(?:morning|afternoon|evening)|greetings|السلام عليكم|اهلا(?:\s+وسهلا)?|مرحبا|ازيك|عامل ايه|صباح الخير|مساء الخير)[!?.،؟\s]*$/i;
+
+const ASSISTANT_IDENTITY_RE =
+  /^(?:who\s+are\s+you|what\s+are\s+you|tell\s+me\s+about\s+yourself|introduce\s+yourself|what\s+is\s+canalix|what\s+can\s+you\s+do|how\s+can\s+you\s+help|انت\s+مين|مين\s+انت|عرفني\s+بنفسك|ايه\s+هو\s+كاناليكس|بتعمل\s+ايه)[?!.؟\s]*$/i;
+
+function normalizeIntentText(text: string): string {
+  return text
+    .normalize("NFKC")
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .trim();
+}
+
+export type AssistantIntent = "greeting" | "assistant_identity";
+
+export function classifyAssistantIntent(message: string): AssistantIntent | null {
+  const norm = normalizeIntentText(message);
+  if (!norm) return null;
+  if (GREETING_RE.test(norm)) return "greeting";
+  if (ASSISTANT_IDENTITY_RE.test(norm) && !/\bali\b|علي/i.test(norm)) {
+    return "assistant_identity";
+  }
+  return null;
+}
 
 const UNSAFE_CONTROL_OR_BIDI_RE =
   /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/u;
@@ -76,8 +107,16 @@ export function restricted(text: string): boolean {
 }
 
 export function selectTopics(input: AskAliRequest) {
-  const matches = (s: string) => Object.entries(topics)
-    .filter(([, pattern]) => pattern.test(s)).map(([topic]) => topic);
+  const matches = (s: string) => {
+    const norm = normalizeIntentText(s);
+    const hits = Object.entries(topics)
+      .filter(([, pattern]) => pattern.test(norm))
+      .map(([topic]) => topic);
+    if (GENERAL_PROJECTS_RE.test(norm) && !hits.some(t => t.endsWith("-ai"))) {
+      hits.push("devsim-ai", "studentops-ai", "petronarm-ai");
+    }
+    return [...new Set(hits)];
+  };
   const direct = matches(input.message);
   const context = input.contextId === "about-me" ? "profile"
     : input.contextId === "technical-expertise" ? "expertise" : input.contextId;
@@ -85,9 +124,14 @@ export function selectTopics(input: AskAliRequest) {
   if (projects.length) return projects;
   const previous = input.history.filter(turn => turn.role === "user").reverse()
     .flatMap(turn => matches(turn.content))[0];
-  const follow = /\bit\b|that\b|this\b|his role|contribut|project|team|دوره|دور علي|مشروع|ساهم|الفريق|فيه|فيها|عمل ايه/i.test(input.message);
+  const normMessage = normalizeIntentText(input.message);
+  const follow = /\b(?:it|that|this|they|them|more|details|explain|how|why|compare|difference)\b|his role|contribut|project|team|stack|tech|دوره|دور علي|مشروع|ساهم|الفريق|فيه|فيها|عمل ايه|اكتر|تفاصيل|ازاي|الفرق|تقنيات/i.test(normMessage);
   const hint = previous || context;
   if (follow && hint && hint !== "home") return [...new Set([...direct, hint])];
+  if (direct.length) return direct;
+  if (/\b(?:ali|he|his)\b|علي/i.test(normMessage)) {
+    return ["profile", "expertise"];
+  }
   return direct;
 }
 

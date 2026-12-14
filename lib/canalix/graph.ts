@@ -1,10 +1,10 @@
 import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
 import { detectMessageLanguage, validateAskAliRequest, type AskAliRequest, type AskAliResponse } from "../ask-ali/contract.ts";
-import { hasUnsafeControlChars, restricted, retrieve, selectTopics, type Evidence } from "./knowledge.ts";
+import { classifyAssistantIntent, hasUnsafeControlChars, restricted, retrieve, selectTopics, type Evidence } from "./knowledge.ts";
 import type { Providers, limits } from "./providers.ts";
 
 type Budget = ReturnType<typeof limits>;
-type Outcome = "invalid" | "protected" | "unknown" | "approved";
+type Outcome = "invalid" | "protected" | "unknown" | "approved" | "assistant";
 const State = Annotation.Root({
   raw: Annotation<unknown>(),
   input: Annotation<AskAliRequest>(),
@@ -36,9 +36,15 @@ function validate(raw: unknown, budget: Budget) {
   return checked.sanitized;
 }
 
+function stripJsonFence(raw: string): string {
+  const trimmed = raw.trim();
+  const match = /^```(?:json)?\s*\r?\n([\s\S]*?)\r?\n```$/i.exec(trimmed);
+  return match ? match[1].trim() : trimmed;
+}
+
 function parseDraft(s: S): AskAliResponse | null {
   try {
-    const parsed = JSON.parse(s.draft);
+    const parsed = JSON.parse(stripJsonFence(s.draft));
     if (!isPlainObject(parsed)) return null;
     const { reply, sources } = parsed;
     if (typeof reply !== "string" || !reply.trim() || reply.length > 1800 ||
@@ -66,6 +72,21 @@ export function workflow(corpus: Evidence[], providers: Providers, budget: Budge
     .addNode("scope", async s => {
       signal.throwIfAborted();
       if (restricted(s.input.message) || s.input.history.some(t => restricted(t.content))) return blocked;
+      const assistantIntent = classifyAssistantIntent(s.input.message);
+      if (assistantIntent) {
+        const ar = s.language === "ar";
+        const reply = assistantIntent === "greeting"
+          ? (ar
+              ? "أهلاً بك! أنا كاناليكس، المساعد الذكي لملف علي مصطفى المهني. اسألني عن مشاريعه، خبراته في هندسة الذكاء الاصطناعي، تعليمه، أو طرق التواصل معه."
+              : "Hello! I’m Canalix, Ali Mostafa’s AI portfolio assistant. Ask me about his AI engineering background, featured projects, technical expertise, or how to reach him.")
+          : (ar
+              ? "أنا كاناليكس، المساعد الذكي لملف علي مصطفى الهندسي. دوري أساعدك تستكشف مشاريعه وخبراته ومهاراته من المعلومات المعتمدة في الموقع."
+              : "I’m Canalix, Ali Mostafa’s AI portfolio assistant. I help visitors explore Ali’s approved background, projects, technical expertise, and contact channels.");
+        return {
+          outcome: "assistant" as const,
+          final: { reply, language: s.language, mode: "live" as const, presentationState: "responding" as const },
+        };
+      }
       return await providers.guard({ message: s.input.message, language: s.language, evidence: [] }) ? {} : blocked;
     })
     .addNode("context", s => ({ topics: selectTopics(s.input) }))
