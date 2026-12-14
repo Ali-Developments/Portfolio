@@ -9,10 +9,13 @@ topic: experience
 ## Azure AI Engineer (Internship) — Qualidev
 - **Period:** July 2024 – February 2025 (8 months)
 - **Location:** Cairo, Egypt
-- **Highlights:**
-  - Designed and developed LLM-powered applications using Python, Azure OpenAI, and LangChain.
-  - Implemented hybrid retrieval RAG pipelines combining BM25 lexical search and FAISS vector search for context-aware document generation.
-  - Worked on an applied AI recommendation system based on a business requirement and evaluated workflows across Azure AI Services and Azure ML.
+- **Responsibilities & Learning Experience:**
+  - Gained practical exposure to Microsoft Azure cloud services, focusing on AI tools and workflows.
+  - Studied and practiced the following **non-certified** Azure learning paths (Ali does **not** hold official Microsoft certifications for these): AZ-900 (Microsoft Azure Fundamentals), AI-900 (Azure AI Fundamentals), AI-102 (Designing and Implementing an Azure AI Solution), and AZ-104 (Azure Administrator).
+  - Completed Microsoft Learn labs and hands-on exercises involving Azure OpenAI and Cognitive Services.
+  - Explored chatbot development, natural language processing (NLP), and LLM-based applications.
+  - Developed mini-demos using LangChain and Azure-integrated services.
+- **Technologies:** Azure AI, Azure OpenAI, Azure ML Studio, Azure Blob Storage, LangChain.
 
 ## AI Instructor (Volunteer) — IEEE Suez Canal University Student Branch
 - **Period:** October 2025 – August 2026
