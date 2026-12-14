@@ -5,9 +5,9 @@ const topics = {
   "devsim-ai": /dev\s*sim|ديف\s*سيم/i,
   "studentops-ai": /student\s*ops|ستي?ودنت\s*[اأآ]?وبس|ستي?ودنت\s*ا?بس|شؤون الطلاب/i,
   "petronarm-ai": /petro\s*narm|بترو\s*نارم/i,
-  education: /educat|university|college|degree|gpa|cgpa|stud(?:y|ied)|course|training|graduat|دراس|درس|اتعلم|تعليم|جامع[ةه]|كلي[ةه]|تخرج|تقدير/i,
+  education: /educat|university|college|degree|gpa|cgpa|stud(?:y|ied)|course|training|graduat|ninu|ismailia|دراس|درس|اتعلم|تعليم|جامع[ةه]|كلي[ةه]|تخرج|تقدير/i,
   research: /research|pdco|experiment|scientific|بحث|ابحاث|تجارب/i,
-  experience: /experience|intern(?:ship)?|volunteer|career|employment|work history|qualidev|خبر[ةه]?|تدريب|تطوع|اشتغل|بيشتغل|شغال|شغل/i,
+  experience: /experience|intern(?:ship)?|volunteer|career|employment|work history|qualidev|azure|az-?900|ai-?900|ai-?102|az-?104|microsoft learn|certif|ieee|newsletter|langchain\s+learning\s+journey|خبر[ةه]?|تدريب|تطوع|اشتغل|بيشتغل|شغال|شغل|اعد\s+(?:قد|اد)\s+ايه|قعد\s+(?:قد|اد)\s+ايه|شهاد[ةه]?|معتمد/i,
   expertise: /skills?|expertise|technolog|tech stack|stack|framework|tool|agentic|multi[\s-]?agent|langgraph|specializ|rag\b|llm|مهار|تقني|تخصص|يتخصص|تكنولوج|وكلاء|ذكاء|ادوات/i,
   achievements: /award|achiev|honor|recogni|activit|جائز|جوائز|انجاز|نشاط|تكريم/i,
   contact: /contact|reach|email|linkedin|github|resume|\bcv\b|تواصل|اكلم|ايميل|بريد|سي في/i,
@@ -16,7 +16,7 @@ const topics = {
 };
 
 const GENERAL_PROJECTS_RE =
-  /\b(?:projects?|built|portfolio|works?)\b|مشاريع|بنى ايه|عمل ايه|اعمال/i;
+  /\b(?:projects?|built|portfolio|works?)\b|مشاريع|بني ايه|عمل ايه|اعمال/i;
 
 const GREETING_RE =
   /^(?:hi|hello|hey|good\s+(?:morning|afternoon|evening)|greetings|السلام عليكم|اهلا(?:\s+وسهلا)?|مرحبا|ازيك|عامل ايه|صباح الخير|مساء الخير)[!?.،؟\s]*$/i;
@@ -63,8 +63,8 @@ export const approvals: Approvals = {
   contact: "14365c6e0dca53c203c1ce37ba8d3c0fe860b8ef1f1715ab565f387351d5a68f",
   "devsim-ai": "459b3976b48fbc304c30904ad9dba886fa99316d8a6ac3abdb8044dac8649c88",
   education: "a78e9ba25d86c52970f9f83f137e9dcc01a818608937ca2700341866cc903516",
-  experience: "535fc4d2f88b8aebb9e9382bcc08d0720862337d9b54c78b21a30b9aa91a01cb",
-  expertise: "9c9a544cb27c32362f062b1c246add8ae245ba1f5f20e07e058c188d9c609555",
+  experience: "bdd5a36c87f566911f5fb3d7b94739cc7c3095b5a272ea400946a0d8a7b3e973",
+  expertise: "57d9f8128682406518537432c7a7d715e69d5a55fa10dacb5293dc8f1d80477d",
   "petronarm-ai": "fdc315f131796b3e14964fb75ad12a0913ff92c0dd97daa40694ff7cbbcd68e5",
   "professional-faq": "ec630bb5a8730e47b947ab8ebeea94ddb32f9262b988cd7abe96476692c9d8af",
   profile: "f2285f26486639a58567e4d745087bb2991152ea012581c1056243afd8ba9bf7",
@@ -106,13 +106,90 @@ export function restricted(text: string): boolean {
   return RESTRICTED_LEXICAL_RE.test(normalizeForLexicalScan(text));
 }
 
+const FUZZY_ENTITY_MAP: Array<[string, keyof typeof topics]> = [
+  ["qualidev", "experience"],
+  ["internship", "experience"],
+  ["microsoft", "experience"],
+  ["azure", "experience"],
+  ["az900", "experience"],
+  ["ai900", "experience"],
+  ["ai102", "experience"],
+  ["az104", "experience"],
+  ["newsletter", "experience"],
+  ["devsim", "devsim-ai"],
+  ["voicetut", "devsim-ai"],
+  ["livekit", "devsim-ai"],
+  ["studentops", "studentops-ai"],
+  ["petronarm", "petronarm-ai"],
+  ["ismailia", "education"],
+  ["university", "education"],
+  ["research", "research"],
+  ["iceisis", "achievements"],
+  ["achievement", "achievements"],
+  ["linkedin", "contact"],
+  ["github", "contact"],
+  ["resume", "contact"],
+  ["expertise", "expertise"],
+  ["specialize", "expertise"],
+  ["available", "professional-faq"],
+  ["opportunity", "professional-faq"],
+];
+
+function editDistance(a: string, b: string): number {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  const dp = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = i - 1;
+    dp[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cur = dp[j];
+      dp[j] = a[i - 1] === b[j - 1] ? prev : 1 + Math.min(prev, dp[j], dp[j - 1]);
+      prev = cur;
+    }
+  }
+  return dp[b.length];
+}
+
+function trigrams(s: string): Set<string> {
+  const padded = ` ${s} `;
+  const set = new Set<string>();
+  for (let i = 0; i <= padded.length - 3; i++) set.add(padded.slice(i, i + 3));
+  return set;
+}
+
+function trigramDice(a: string, b: string): number {
+  const ta = trigrams(a), tb = trigrams(b);
+  let overlap = 0;
+  for (const g of ta) if (tb.has(g)) overlap++;
+  return (2 * overlap) / (ta.size + tb.size || 1);
+}
+
+function resolveFuzzyTopics(normQuery: string): string[] {
+  const tokens = normQuery.toLowerCase().replace(/[^a-z0-9\s-]/g, " ").split(/\s+/).filter(Boolean);
+  const hits: string[] = [];
+  for (const rawTok of tokens) {
+    const tok = rawTok.replace(/-/g, "");
+    if (tok.length < 4) continue;
+    for (const [alias, topic] of FUZZY_ENTITY_MAP) {
+      const maxDist = alias.length >= 6 ? 2 : 1;
+      if (tok === alias || editDistance(tok, alias) <= maxDist || trigramDice(tok, alias) >= 0.62) {
+        hits.push(topic);
+      }
+    }
+  }
+  return [...new Set(hits)];
+}
+
 export function selectTopics(input: AskAliRequest) {
   const matches = (s: string) => {
     const norm = normalizeIntentText(s);
     const hits = Object.entries(topics)
       .filter(([, pattern]) => pattern.test(norm))
       .map(([topic]) => topic);
-    if (GENERAL_PROJECTS_RE.test(norm) && !hits.some(t => t.endsWith("-ai"))) {
+    for (const fuzzy of resolveFuzzyTopics(norm)) {
+      if (!hits.includes(fuzzy)) hits.push(fuzzy);
+    }
+    if (GENERAL_PROJECTS_RE.test(norm) && !hits.some(t => t.endsWith("-ai")) && !hits.includes("experience")) {
       hits.push("devsim-ai", "studentops-ai", "petronarm-ai");
     }
     return [...new Set(hits)];

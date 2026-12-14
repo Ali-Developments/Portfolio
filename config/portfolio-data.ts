@@ -167,7 +167,7 @@ export const EXPERTISE_GROUPS: readonly ExpertiseGroup[] = [
       "Cloud AI service integration, containerized local runtimes, automated regression checks, and reproducible workflows.",
     items: [
       "Azure AI & Azure OpenAI",
-      "Azure ML",
+      "Azure ML Studio & Azure Blob Storage",
       "AWS Bedrock & Cloud Architecture",
       "Docker",
       "Git & GitHub",
@@ -195,15 +195,15 @@ export const TIMELINE_ENTRIES: readonly ExperienceEntry[] = [
     id: "qualidev",
     role: "Azure AI Engineer (Internship)",
     organization: "Qualidev",
-    period: "07/2024 – 09/2024",
+    period: "July 2024 – February 2025 (8 months)",
     kind: "Experience",
     location: "Cairo, Egypt",
     summary:
-      "Built and evaluated applied LLM, RAG, and recommendation systems on Python and Microsoft Azure AI services.",
+      "Gained practical exposure to Microsoft Azure cloud AI services, completed Microsoft Learn hands-on labs, and built mini-demos with LangChain and Azure-integrated workflows.",
     highlights: [
-      "Designed and developed LLM-powered applications using Python, Azure OpenAI, and LangChain.",
-      "Implemented hybrid retrieval RAG pipelines combining BM25 and FAISS for context-aware document generation.",
-      "Translated a client/business requirement into a practical AI Recommendation System and evaluated solutions across Azure AI Services and Azure ML.",
+      "Studied and practiced non-certified Microsoft Azure learning paths: AZ-900 (Microsoft Azure Fundamentals), AI-900 (Azure AI Fundamentals), AI-102 (Designing and Implementing an Azure AI Solution), and AZ-104 (Azure Administrator).",
+      "Completed Microsoft Learn labs and hands-on exercises involving Azure OpenAI, Cognitive Services, Azure ML Studio, and Azure Blob Storage.",
+      "Explored chatbot development, natural language processing, and LLM-based applications, and developed mini-demos using LangChain and Azure-integrated services.",
     ],
   },
   {

@@ -13,7 +13,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "tsc -p tsconfig.lint.json",
-    "test": "node --test tests/orbital.test.mjs tests/canalix.test.mjs",
+    "test": "node --test tests/orbital.test.mjs tests/canalix.test.mjs tests/canalix-eval.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
