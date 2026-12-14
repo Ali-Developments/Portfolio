@@ -8,17 +8,24 @@ import { projectOrbitPoint2D, sampleOrbitPoints2D } from "@/lib/orbital-math";
 interface WebGLFallbackProps {
   hoveredId: DestinationId | null;
   selectedId: DestinationId | null;
+  coreLabel?: {
+    title: string;
+    subtitle?: string;
+  };
   onHover: (id: DestinationId | null) => void;
   onSelect: (id: DestinationId) => void;
   onReset: () => void;
+  onCoreActivate?: () => void;
 }
 
 export function WebGLFallback({
   hoveredId,
   selectedId,
+  coreLabel,
   onHover,
   onSelect,
   onReset,
+  onCoreActivate,
 }: WebGLFallbackProps) {
   const projected = useMemo(
     () =>
@@ -65,16 +72,20 @@ export function WebGLFallback({
           );
         })}
 
-        {/* Central core reset control */}
+        {/* Central core interactive control */}
         <g
           role="button"
           tabIndex={0}
-          aria-label="Reset orbital view"
-          onClick={onReset}
+          aria-label={
+            coreLabel
+              ? `${coreLabel.title}${coreLabel.subtitle ? ` — ${coreLabel.subtitle}` : ""}`
+              : "Reset orbital view"
+          }
+          onClick={onCoreActivate ?? onReset}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
-              onReset();
+              (onCoreActivate ?? onReset)();
             }
           }}
           style={{ cursor: "pointer" }}
@@ -83,21 +94,42 @@ export function WebGLFallback({
             cx="280"
             cy="220"
             r="34"
-            fill="rgba(168, 155, 232, 0.08)"
+            fill="rgba(168, 155, 232, 0.1)"
             stroke="#A89BE8"
-            strokeOpacity="0.48"
-            strokeWidth="0.9"
+            strokeOpacity="0.56"
+            strokeWidth="0.95"
           />
           <circle
             cx="280"
             cy="220"
-            r="19"
+            r="21"
             fill="none"
             stroke="#C7BEF6"
-            strokeOpacity="0.4"
-            strokeWidth="0.8"
+            strokeOpacity="0.46"
+            strokeWidth="0.85"
           />
-          <circle cx="280" cy="220" r="3.5" fill="#F0EFF5" />
+          {coreLabel ? (
+            <>
+              <rect x="267" y="210" width="26" height="20" rx="9" fill="#EAE6FA" />
+              <rect x="270.5" y="214" width="19" height="12" rx="5.5" fill="#0B0A14" />
+              <circle cx="276" cy="220" r="1.8" fill="#F4F2FF" />
+              <circle cx="284" cy="220" r="1.8" fill="#F4F2FF" />
+            </>
+          ) : (
+            <circle cx="280" cy="220" r="3.8" fill="#F0EFF5" />
+          )}
+          {coreLabel && (
+            <text
+              x="280"
+              y="269"
+              textAnchor="middle"
+              fill="#F0EFF5"
+              fontSize="11.5"
+              fontFamily="var(--font-display)"
+            >
+              {coreLabel.title}
+            </text>
+          )}
         </g>
 
         {/* Interactive nodes */}

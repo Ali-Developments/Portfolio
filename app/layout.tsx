@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Space_Grotesk, IBM_Plex_Mono } from "next/font/google";
+import { MotionPreferenceProvider } from "@/hooks/useMotionPreference";
 import "./globals.css";
 import "./portfolio.css";
 
@@ -52,7 +53,9 @@ export default function RootLayout({
       lang="en"
       className={`${spaceGrotesk.variable} ${ibmPlexMono.variable}`}
     >
-      <body>{children}</body>
+      <body>
+        <MotionPreferenceProvider>{children}</MotionPreferenceProvider>
+      </body>
     </html>
   );
 }

@@ -15,7 +15,11 @@ export const metadata: Metadata = {
 
 export default function ExpertisePage() {
   return (
-    <DestinationShell sectionLabel="Technical Expertise">
+    <DestinationShell
+      sectionLabel="Technical Expertise"
+      environment="expertise"
+      companionContext="technical-expertise"
+    >
       <article className="editorial-page">
         <header className="editorial-header">
           <p className="editorial-kicker">Applied Engineering Stack</p>

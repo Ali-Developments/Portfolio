@@ -36,12 +36,20 @@ interface OrbitalCanvasProps {
   variation: MotionVariationConfig;
   hoveredId: DestinationId | null;
   selectedId: DestinationId | null;
+  coreFocused?: boolean;
+  showCanalixCore?: boolean;
+  coreLabel?: {
+    title: string;
+    subtitle?: string;
+  };
   resetCounter: number;
   cinematicTrigger: number;
   reducedMotion: boolean;
   onHover: (id: DestinationId | null) => void;
+  onCoreHoverChange?: (hovered: boolean) => void;
   onSelect: (id: DestinationId) => void;
   onReset: () => void;
+  onCoreActivate?: () => void;
 }
 
 export function OrbitalCanvas({
@@ -49,12 +57,17 @@ export function OrbitalCanvas({
   variation,
   hoveredId,
   selectedId,
+  coreFocused = false,
+  showCanalixCore = false,
+  coreLabel,
   resetCounter,
   cinematicTrigger,
   reducedMotion,
   onHover,
+  onCoreHoverChange,
   onSelect,
   onReset,
+  onCoreActivate,
 }: OrbitalCanvasProps) {
   const [webglReady, setWebglReady] = useState<boolean | null>(null);
   const [contextLost, setContextLost] = useState<boolean>(false);
@@ -69,22 +82,30 @@ export function OrbitalCanvas({
     setWebglReady(isWebGLAvailable());
   }, []);
 
+  const handleCoreHover = (hovered: boolean) => {
+    setCoreHovered(hovered);
+    onCoreHoverChange?.(hovered);
+  };
+
   useEffect(() => {
     if (contextLost) {
       document.body.style.cursor = "auto";
       setCoreHovered(false);
+      onCoreHoverChange?.(false);
       onHover(null);
     }
-  }, [contextLost, onHover]);
+  }, [contextLost, onCoreHoverChange, onHover]);
 
   if (webglReady === null) return null;
   const fallback = (
     <WebGLFallback
       hoveredId={hoveredId}
       selectedId={selectedId}
+      coreLabel={coreLabel}
       onHover={onHover}
       onSelect={onSelect}
       onReset={onReset}
+      onCoreActivate={onCoreActivate}
     />
   );
   if (!webglReady) return fallback;
@@ -123,14 +144,17 @@ export function OrbitalCanvas({
             hoveredId={hoveredId}
             selectedId={selectedId}
             coreHovered={coreHovered}
+            coreFocused={coreFocused}
+            showCanalixCore={showCanalixCore}
             resetCounter={resetCounter}
             cinematicTrigger={cinematicTrigger}
             reducedMotion={reducedMotion}
             labelRefs={labelRefs}
             onHover={onHover}
-            onCoreHover={setCoreHovered}
+            onCoreHover={handleCoreHover}
             onSelect={onSelect}
             onReset={onReset}
+            onCoreActivate={onCoreActivate}
           />
         </Canvas>
 
@@ -139,6 +163,8 @@ export function OrbitalCanvas({
           hoveredId={hoveredId}
           selectedId={selectedId}
           coreHovered={coreHovered}
+          coreFocused={coreFocused}
+          coreLabel={coreLabel}
           isMobile={metrics.tier === "mobile"}
         />
       </div>

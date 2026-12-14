@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 
 export default function ResumePage() {
   return (
-    <DestinationShell sectionLabel="Resume">
+    <DestinationShell sectionLabel="Resume" hideCompanion>
       <div className="resume-wrap">
         <div className="resume-toolbar">
           <p className="editorial-kicker">Structured Engineering Resume</p>

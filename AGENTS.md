@@ -6,13 +6,15 @@ Concise operational guidelines for agents collaborating on this repository (**Go
 
 Build a distinctive, generative-art-grade personal portfolio for **Ali Mostafa** centered on the concept *"Intelligence in Motion — Everything is Connected."*
 
-- **Phase 1 (Current):** Interactive Three.js orbital Motion Lab at `/motion-lab` comparing three motion variations (`Elegant Orbit`, `Living Intelligence`, `Cinematic Orbit`) with six navigable destinations.
-- **Phase 2 (Locked until user approval):** Full portfolio architecture, case studies (`PetroNarm AI`, `DevSim AI`, `StudentOps AI`), and finalized personal branding content.
+- **Phase 1 (Merged):** Interactive Three.js orbital Motion Lab at `/motion-lab` comparing three motion variations (`Elegant Orbit`, `Living Intelligence`, `Cinematic Orbit`) with six navigable destinations.
+- **Phase 2 (Merged):** Single-screen orbital-only homepage (`/`), dedicated editorial destinations (`/work/*`, `/about`, `/expertise`, `/contact`, `/resume`), exclusive `PetroNarm AI` public branding, and lazy-loaded local HTML5 demo video modals.
+- **Phase 3 final integration** on `review/phase-3-final-integration` verifies Carbon's controls and mobile motion accessibility. Follow [the public release handoff](docs/HANDOFF.md). Use synthetic test providers. Never edit the generated corpus directly or approve records on Ali’s behalf. Run the npm build script to regenerate it. Production release remains gated by the readiness checklist.
 
 ## 2. Hard Constraints
 
 - **Never invent** professional experience, credentials, metrics, publications, or project achievements.
-- **Never commit** private personal files (`Qoder_Portfolio_Starter_Kit/`, `repos.json`, PDFs, local MCP configs, secrets, or temporary screenshots).
+- **Never commit** private personal files (`Qoder_Portfolio_Starter_Kit/`, `repos.json`, `WhatsApp Image*`, `knowledge/private/`, PDFs, local MCP configs, `.env.local`, secrets, or temporary screenshots).
+- **Ask Ali security boundary:** Never expose provider keys via `NEXT_PUBLIC_`, never connect the browser directly to an LLM provider, never include `RESTRICTED` or `SECRET` materials in `knowledge/public/`, and never activate production retrieval until Ali approves the public knowledge base and Codex implements/audits `POST /api/ask-ali`.
 - **Never deploy** publicly without explicit user instruction.
 - **Never force-push** or overwrite unrelated Git history.
 - **Do not install** additional agent skills, plugins, or unnecessary npm dependencies without approval.
@@ -48,7 +50,7 @@ Build a distinctive, generative-art-grade personal portfolio for **Ali Mostafa**
 
 ## 7. Git & Collaboration Workflow
 
-- Keep `main` stable; perform feature work on dedicated branches (currently `feature/orbital-motion-lab`).
+- Keep `main` stable; perform feature work on dedicated branches (currently `feature/phase-3-intelligent-portfolio`).
 - Keep `README.md` synchronized with actual code (Graphify Free plan indexes `README.md`).
 - Update `docs/HANDOFF.md` and `docs/DECISIONS.md` before handing off between Antigravity and Codex.
 - Never assume another coding agent is running concurrently; always inspect `git status` and `docs/HANDOFF.md` before starting work.

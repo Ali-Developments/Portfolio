@@ -13,6 +13,15 @@ OUT = Path(tempfile.mkdtemp(prefix="orbit-"))
 errors = []
 
 
+def wait_for(page, expr, arg=None, timeout=10000):
+    deadline = time.monotonic() + timeout / 1000
+    while time.monotonic() < deadline:
+        if page.evaluate(expr, arg) if arg is not None else page.evaluate(expr):
+            return
+        page.wait_for_timeout(40)
+    raise TimeoutError(f"Condition timed out under CSP: {expr}")
+
+
 def open_lab(browser, width, height, rate=1):
     page = browser.new_page(viewport=dict(width=width, height=height),
                             has_touch=width < 768, is_mobile=width < 768,
@@ -39,7 +48,7 @@ def open_lab(browser, width, height, rate=1):
 
 def benchmark(browser, width, height, rate):
     page, session = open_lab(browser, width, height, rate)
-    page.wait_for_function("draws>0")
+    wait_for(page, "draws>0")
     page.wait_for_timeout(2600 if URL.endswith("/") else 1300)
 
     def metrics():
@@ -73,9 +82,14 @@ def benchmark(browser, width, height, rate):
 
 
 def run(p):
+    global URL
+    if "--canalix" in sys.argv:
+        from canalix import run as check_canalix
+        print(OUT)
+        check_canalix(p, URL.removesuffix("/motion-lab"), OUT)
+        return
     browser = p.chromium.launch(channel="chrome")
     print(browser.version, OUT)
-    global URL
     if "--portfolio" in sys.argv:
         from portfolio import run_portfolio
         run_portfolio(browser, URL.removesuffix("/motion-lab"), OUT)
@@ -110,7 +124,7 @@ def run(p):
 def smoke(browser):
     page, _ = open_lab(browser, 1440, 900)
     page.set_default_timeout(10000)
-    page.wait_for_function("draws>0")
+    wait_for(page, "draws>0")
     nav = page.locator("nav button")
     expect(nav).to_have_count(6)
     labels = page.locator(".projected-node-label")
@@ -188,7 +202,7 @@ def smoke(browser):
     expect(page.locator("h2")).to_have_text("PetroNarm AI")
     page.keyboard.press("Escape")
     page.mouse.move(720, 450)
-    page.wait_for_function("document.body.style.cursor==='pointer'")
+    wait_for(page, "document.body.style.cursor==='pointer'")
     page.mouse.click(720, 450)
     page.emulate_media(reduced_motion="no-preference")
     page.evaluate("""()=>{
@@ -202,7 +216,7 @@ def smoke(browser):
     page.evaluate("ext.restoreContext()")
     expect(fallback).to_have_count(0)
     assert page.evaluate("originalCanvas===document.querySelector('canvas')")
-    page.wait_for_function("previous=>draws>previous+100", arg=page.evaluate("draws"))
+    wait_for(page, "previous=>draws>previous+100", arg=page.evaluate("draws"))
     page.close()
 
 

@@ -246,7 +246,7 @@ export const FLAGSHIP_CASE_STUDIES: readonly FlagshipCaseStudy[] = [
     subtitle: "Agentic AI-Powered Organization Management Platform",
     tagline: "Intelligent operations. Connected teams. Human-controlled automation.",
     domain: "Agentic AI · Custom Hybrid ReAct · Role-Based Operations",
-    statusLabel: "Collaborative Engineering Project · PR #98 Release Verification",
+    statusLabel: "Collaborative Engineering Project · Verified Release Build",
     cardSummary:
       "A collaborative organizational operations platform connecting a custom deterministic-first hybrid ReAct assistant to real attendance, evaluation, task, and messaging workflows under strict role permissions and human confirmation gates.",
     technicalLine:
@@ -331,13 +331,13 @@ export const FLAGSHIP_CASE_STUDIES: readonly FlagshipCaseStudy[] = [
         label: "Backend RBAC Regression",
         value: "15 / 15 passed",
         context:
-          "Targeted release suite reported on PR #98 (feat/rbac-consistency-and-readme)",
+          "Targeted release verification suite covering role-based access control endpoints",
       },
       {
         label: "Frontend RBAC Regression",
         value: "32 / 32 passed",
         context:
-          "Targeted release suite reported on PR #98 alongside clean TypeScript/Vite build",
+          "Targeted release verification suite alongside clean TypeScript/Vite build",
       },
       {
         label: "Role Navigation Matrix",
@@ -353,7 +353,7 @@ export const FLAGSHIP_CASE_STUDIES: readonly FlagshipCaseStudy[] = [
       },
     ],
     resultsCaveat:
-      "Verification numbers reflect targeted PR #98 release checks on demo accounts (commit 45d6c3f), not a full repository security audit or production enterprise deployment.",
+      "Verification reflects targeted release checks on demo accounts rather than a full independent security audit or production enterprise deployment.",
     limitations: [
       "Student organizations are the initial evaluation context; business/enterprise expansion is a future architectural direction rather than a completed deployment.",
       "External WhatsApp dispatch was intentionally stopped at the confirmation gate in the official demo—live WhatsApp delivery is not claimed from demo footage.",

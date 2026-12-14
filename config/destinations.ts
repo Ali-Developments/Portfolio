@@ -116,3 +116,14 @@ export const DESTINATION_BY_ID: Record<DestinationId, DestinationConfig> =
     },
     {} as Record<DestinationId, DestinationConfig>,
   );
+
+export const CANALIX_CORE_DESTINATION = {
+  id: "canalix",
+  href: "/canalix",
+  legacyHref: "/ask-ali",
+  name: "Canalix Agent",
+  subtitle: "Intelligence in Motion",
+  shortcutKey: "A",
+} as const;
+
+export const ASK_ALI_CORE_DESTINATION = CANALIX_CORE_DESTINATION;

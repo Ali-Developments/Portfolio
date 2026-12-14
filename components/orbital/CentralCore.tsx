@@ -11,10 +11,13 @@ interface CentralCoreProps {
   evolutionAmplitude: number;
   isDimmed: boolean;
   coreHovered: boolean;
+  coreFocused?: boolean;
+  showCanalixCore?: boolean;
+  pointerRef?: React.MutableRefObject<{ x: number; y: number }>;
   reducedMotion: boolean;
   revealProgressRef: React.MutableRefObject<number>;
   onCoreHover: (hovered: boolean) => void;
-  onReset: () => void;
+  onActivate: () => void;
 }
 
 const CORE_HAZE_VERTEX = /* glsl */ `
@@ -42,14 +45,19 @@ export function CentralCore({
   evolutionAmplitude,
   isDimmed,
   coreHovered,
+  coreFocused = false,
+  showCanalixCore = false,
+  pointerRef,
   reducedMotion,
   revealProgressRef,
   onCoreHover,
-  onReset,
+  onActivate,
 }: CentralCoreProps) {
   const rootRef = useRef<THREE.Group | null>(null);
   const ringRefs = useRef<(THREE.Mesh | null)[]>([]);
   const seedRef = useRef<THREE.Mesh | null>(null);
+  const canalixGroupRef = useRef<THREE.Group | null>(null);
+  const canalixEyesRef = useRef<THREE.Group | null>(null);
   const hazeRef = useRef<THREE.Mesh | null>(null);
   const elapsedRef = useRef(0);
   const coreScaleRef = useRef(1);
@@ -83,6 +91,22 @@ export function CentralCore({
     () => new THREE.IcosahedronGeometry(0.155, 0),
     [],
   );
+  const canalixShellGeometry = useMemo(
+    () => new THREE.SphereGeometry(0.195, 28, 22),
+    [],
+  );
+  const canalixVisorGeometry = useMemo(
+    () => new THREE.SphereGeometry(0.15, 22, 16),
+    [],
+  );
+  const canalixEyeGeometry = useMemo(
+    () => new THREE.SphereGeometry(0.023, 12, 12),
+    [],
+  );
+  const canalixCrownGeometry = useMemo(
+    () => new THREE.OctahedronGeometry(0.032, 0),
+    [],
+  );
   const hitGeometry = useMemo(() => new THREE.SphereGeometry(0.76, 16, 16), []);
   const hazeGeometry = useMemo(() => new THREE.PlaneGeometry(1.85, 1.85), []);
 
@@ -92,6 +116,34 @@ export function CentralCore({
         color: new THREE.Color(ORBITAL_TOKENS.nodeCore),
         transparent: true,
         opacity: 0.94,
+      }),
+    [],
+  );
+
+  const canalixShellMaterial = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: new THREE.Color("#E8E4FA"),
+        emissive: new THREE.Color("#665B9B"),
+        emissiveIntensity: 0.28,
+        roughness: 0.28,
+        metalness: 0.08,
+      }),
+    [],
+  );
+
+  const canalixVisorMaterial = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color("#090810"),
+      }),
+    [],
+  );
+
+  const canalixEyeMaterial = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color("#F4F2FF"),
       }),
     [],
   );
@@ -140,9 +192,16 @@ export function CentralCore({
       });
       seedGeometry.dispose();
       seedWireGeometry.dispose();
+      canalixShellGeometry.dispose();
+      canalixVisorGeometry.dispose();
+      canalixEyeGeometry.dispose();
+      canalixCrownGeometry.dispose();
       hitGeometry.dispose();
       hazeGeometry.dispose();
       seedMaterial.dispose();
+      canalixShellMaterial.dispose();
+      canalixVisorMaterial.dispose();
+      canalixEyeMaterial.dispose();
       seedWireMaterial.dispose();
       hitMaterial.dispose();
       hazeMaterial.dispose();
@@ -151,9 +210,16 @@ export function CentralCore({
     ringAssets,
     seedGeometry,
     seedWireGeometry,
+    canalixShellGeometry,
+    canalixVisorGeometry,
+    canalixEyeGeometry,
+    canalixCrownGeometry,
     hitGeometry,
     hazeGeometry,
     seedMaterial,
+    canalixShellMaterial,
+    canalixVisorMaterial,
+    canalixEyeMaterial,
     seedWireMaterial,
     hitMaterial,
     hazeMaterial,
@@ -167,9 +233,10 @@ export function CentralCore({
       elapsedRef.current += dt;
     }
 
+    const isCoreActive = coreHovered || coreFocused;
     const reveal = revealProgressRef.current;
     if (rootRef.current) {
-      const hoverBoost = coreHovered ? 1.06 : 1.0;
+      const hoverBoost = coreFocused ? 1.12 : coreHovered ? 1.07 : 1.0;
       const targetScale = Math.max(reveal * hoverBoost, 0.0001);
       coreScaleRef.current += (targetScale - coreScaleRef.current) * lerpRate;
       rootRef.current.scale.setScalar(Math.max(coreScaleRef.current, 0.0001));
@@ -181,8 +248,9 @@ export function CentralCore({
       if (!mesh) continue;
 
       if (!reducedMotion) {
-        mesh.rotation.x += asset.ring.speedX * rotationMultiplier * dt;
-        mesh.rotation.y += asset.ring.speedY * rotationMultiplier * dt;
+        const activeSpeedBoost = isCoreActive ? 1.35 : 1.0;
+        mesh.rotation.x += asset.ring.speedX * rotationMultiplier * activeSpeedBoost * dt;
+        mesh.rotation.y += asset.ring.speedY * rotationMultiplier * activeSpeedBoost * dt;
 
         if (evolutionAmplitude > 0) {
           const wave =
@@ -195,8 +263,8 @@ export function CentralCore({
         }
       }
 
-      const targetOpacity = coreHovered
-        ? Math.min(asset.ring.opacity * 1.55, 0.92)
+      const targetOpacity = isCoreActive
+        ? Math.min(asset.ring.opacity * 1.7, 0.96)
         : isDimmed
           ? asset.ring.opacity * 0.42
           : asset.ring.opacity;
@@ -209,11 +277,46 @@ export function CentralCore({
       seedRef.current.rotation.z -= dt * 0.32 * rotationMultiplier;
     }
 
+    if (showCanalixCore && canalixGroupRef.current) {
+      const targetY = reducedMotion
+        ? 0
+        : Math.sin(elapsedRef.current * 1.45) * 0.028 + (isCoreActive ? 0.024 : 0);
+      canalixGroupRef.current.position.y +=
+        (targetY - canalixGroupRef.current.position.y) * lerpRate;
+
+      const px = pointerRef?.current.x ?? 0;
+      const py = pointerRef?.current.y ?? 0;
+      const targetRotY = reducedMotion ? 0 : px * 0.38;
+      const targetRotX = reducedMotion ? 0 : -py * 0.24;
+      canalixGroupRef.current.rotation.y +=
+        (targetRotY - canalixGroupRef.current.rotation.y) * lerpRate;
+      canalixGroupRef.current.rotation.x +=
+        (targetRotX - canalixGroupRef.current.rotation.x) * lerpRate;
+
+      const targetEmissive = isCoreActive ? 0.5 : isDimmed ? 0.16 : 0.28;
+      canalixShellMaterial.emissiveIntensity +=
+        (targetEmissive - canalixShellMaterial.emissiveIntensity) * lerpRate;
+
+      // Gentle periodic blink on Canalix eyes
+      if (canalixEyesRef.current) {
+        const blinkCycle = elapsedRef.current % 4.8;
+        const blinkScale =
+          !reducedMotion && blinkCycle > 4.64 ? 0.14 : isCoreActive ? 1.12 : 1.0;
+        canalixEyesRef.current.scale.y +=
+          (blinkScale - canalixEyesRef.current.scale.y) *
+          (reducedMotion ? 1 : 1 - Math.exp(-dt * 24));
+      }
+    }
+
+    const targetWireOpacity = isCoreActive ? 0.54 : isDimmed ? 0.16 : 0.28;
+    seedWireMaterial.opacity +=
+      (targetWireOpacity - seedWireMaterial.opacity) * lerpRate;
+
     if (hazeRef.current) {
       hazeRef.current.quaternion.copy(state.camera.quaternion);
     }
 
-    const targetHaze = coreHovered ? 0.42 : isDimmed ? 0.14 : 0.26;
+    const targetHaze = coreFocused ? 0.58 : coreHovered ? 0.48 : isDimmed ? 0.14 : 0.26;
     hazeMaterial.uniforms.uOpacity.value +=
       (targetHaze - hazeMaterial.uniforms.uOpacity.value) * lerpRate;
   });
@@ -232,7 +335,7 @@ export function CentralCore({
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
     event.stopPropagation();
-    onReset();
+    onActivate();
   };
 
   return (
@@ -264,18 +367,71 @@ export function CentralCore({
         />
       ))}
 
-      <mesh
-        ref={seedRef}
-        geometry={seedGeometry}
-        material={seedMaterial}
-        renderOrder={4}
-      />
+      {showCanalixCore ? (
+        <group ref={canalixGroupRef}>
+          <ambientLight intensity={0.95} color="#EAE6FF" />
+          <directionalLight position={[1.4, 2.2, 2.6]} intensity={1.35} color="#FFFFFF" />
+          <directionalLight position={[-1.8, -1.2, 1.4]} intensity={0.55} color="#A89BE8" />
 
-      <mesh
-        geometry={seedWireGeometry}
-        material={seedWireMaterial}
-        renderOrder={3}
-      />
+          {/* Crown orbital diamond */}
+          <mesh
+            geometry={canalixCrownGeometry}
+            material={canalixEyeMaterial}
+            position={[0, 0.245, 0]}
+            renderOrder={4}
+          />
+
+          {/* Sculpted 3D pearl-lavender Canalix capsule body */}
+          <mesh
+            geometry={canalixShellGeometry}
+            material={canalixShellMaterial}
+            scale={[1.08, 0.92, 0.88]}
+            renderOrder={3}
+          />
+
+          {/* Recessed dark obsidian digital visor */}
+          <mesh
+            geometry={canalixVisorGeometry}
+            material={canalixVisorMaterial}
+            position={[0, 0.004, 0.132]}
+            scale={[0.98, 0.64, 0.36]}
+            renderOrder={4}
+          />
+
+          {/* Expressive luminous eyes */}
+          <group ref={canalixEyesRef} position={[0, 0.008, 0.192]}>
+            <mesh
+              geometry={canalixEyeGeometry}
+              material={canalixEyeMaterial}
+              position={[-0.056, 0, 0]}
+              scale={[0.92, 1.3, 0.42]}
+              renderOrder={5}
+            />
+            <mesh
+              geometry={canalixEyeGeometry}
+              material={canalixEyeMaterial}
+              position={[0.056, 0, 0]}
+              scale={[0.92, 1.3, 0.42]}
+              renderOrder={5}
+            />
+          </group>
+        </group>
+      ) : (
+        <>
+          <mesh
+            ref={seedRef}
+            geometry={seedGeometry}
+            material={seedMaterial}
+            renderOrder={4}
+          />
+
+          <mesh
+            geometry={seedWireGeometry}
+            material={seedWireMaterial}
+            renderOrder={3}
+          />
+        </>
+      )}
     </group>
   );
 }

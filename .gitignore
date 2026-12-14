@@ -35,6 +35,10 @@ pnpm-debug.log*
 /repos.json
 /Gemini_Generated_Image_*.jpeg
 /Gemini_Generated_Image_*.png
+/WhatsApp Image*.jpeg
+/WhatsApp Image*.jpg
+/WhatsApp Image*.png
+/knowledge/private/
 /Ali_Mostafa_CV.pdf
 /DevSim AI_SKILL.md
 /StudentOps_AI_SKILL.md
@@ -54,3 +58,10 @@ pnpm-debug.log*
 !/public/videos/devsim-ai.mp4
 !/public/videos/studentops-ai.mp4
 /screenshots/
+/lib/canalix/corpus.generated.json
+
+# Local-only evaluation artifacts
+/docs/*LIVE*RESULTS*.md
+/docs/CANALIX-STAGE-7-*.md
+/docs/CANALIX-PRIMARY-OUTPUT-CONTINUATION.md
+/docs/CANALIX-GUARD-POLICY-REFINEMENT.md

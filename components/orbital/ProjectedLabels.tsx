@@ -13,6 +13,11 @@ interface ProjectedLabelsProps {
   hoveredId: DestinationId | null;
   selectedId: DestinationId | null;
   coreHovered: boolean;
+  coreFocused?: boolean;
+  coreLabel?: {
+    title: string;
+    subtitle?: string;
+  };
   isMobile: boolean;
 }
 
@@ -21,9 +26,12 @@ export function ProjectedLabels({
   hoveredId,
   selectedId,
   coreHovered,
+  coreFocused = false,
+  coreLabel,
   isMobile,
 }: ProjectedLabelsProps) {
   const activeId = selectedId ?? hoveredId;
+  const showCoreLabel = coreHovered || coreFocused;
 
   return (
     <div
@@ -39,9 +47,9 @@ export function ProjectedLabels({
     >
       {DESTINATIONS.map((dest: DestinationConfig, index: number) => {
         const isActive = hoveredId === dest.id || selectedId === dest.id;
-        const isDimmed = activeId !== null && !isActive;
+        const isDimmed = (activeId !== null && !isActive) || showCoreLabel;
         const isSelected = selectedId === dest.id;
-        const visible = (!isMobile || hoveredId === dest.id) && !isSelected;
+        const visible = (!isMobile || hoveredId === dest.id) && !isSelected && !coreFocused;
 
         return (
           <div
@@ -82,26 +90,35 @@ export function ProjectedLabels({
           position: "absolute",
           top: 0,
           left: 0,
-          opacity: coreHovered ? 1 : 0,
-          transition: "opacity 200ms var(--ease-architectural)",
+          opacity: showCoreLabel ? 1 : 0,
+          transition: "opacity 220ms var(--ease-architectural)",
           willChange: "transform",
         }}
       >
-        <div
-          style={{
-            transform: "translate(-50%, 26px)",
-            fontFamily: "var(--font-mono)",
-            fontSize: "0.68rem",
-            color: "var(--color-text-primary)",
-            background: "rgba(13, 12, 22, 0.88)",
-            border: "1px solid rgba(168, 155, 232, 0.36)",
-            borderRadius: "4px",
-            padding: "4px 9px",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {selectedId ? "Return to center" : "Reset orbital view"}
-        </div>
+        {coreLabel ? (
+          <div className="core-tooltip-card">
+            <span className="core-tooltip-title">{coreLabel.title}</span>
+            {coreLabel.subtitle && (
+              <span className="core-tooltip-sub">{coreLabel.subtitle}</span>
+            )}
+          </div>
+        ) : (
+          <div
+            style={{
+              transform: "translate(-50%, 26px)",
+              fontFamily: "var(--font-mono)",
+              fontSize: "0.68rem",
+              color: "var(--color-text-primary)",
+              background: "rgba(13, 12, 22, 0.88)",
+              border: "1px solid rgba(168, 155, 232, 0.36)",
+              borderRadius: "4px",
+              padding: "4px 9px",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {selectedId ? "Return to center" : "Reset orbital view"}
+          </div>
+        )}
       </div>
     </div>
   );

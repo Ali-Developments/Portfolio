@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import {
   ABOUT_CONTENT,
   AWARDS,
   KNOWLEDGE_SHARING,
+  PROFILE_IDENTITY,
   TIMELINE_ENTRIES,
 } from "@/config/portfolio-data";
 import { DestinationShell } from "@/components/portfolio/DestinationShell";
@@ -16,14 +18,45 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <DestinationShell sectionLabel="About Me">
+    <DestinationShell
+      sectionLabel="About Me"
+      environment="about"
+      companionContext="about-me"
+    >
       <article className="editorial-page">
-        <header className="editorial-header">
-          <p className="editorial-kicker">Builder / Learner / Technical Educator</p>
-          <h1 className="editorial-title">About Me</h1>
-          <p className="editorial-lead" style={{ marginTop: "20px" }}>
-            {ABOUT_CONTENT.lead}
-          </p>
+        <header className="about-hero">
+          <div className="about-hero-copy">
+            <p className="editorial-kicker">
+              {PROFILE_IDENTITY.role} — {PROFILE_IDENTITY.specialization}
+            </p>
+            <h1 className="editorial-title">About Me</h1>
+            <p className="editorial-lead about-hero-lead">
+              {ABOUT_CONTENT.lead}
+            </p>
+            <div className="about-hero-meta">
+              <span>{PROFILE_IDENTITY.location}</span>
+              <span>Builder / Learner / Technical Educator</span>
+            </div>
+          </div>
+
+          <figure className="about-portrait-frame">
+            <div className="about-portrait-media">
+              <Image
+                src="/images/about/ali-mostafa-portrait.webp"
+                alt="Editorial studio portrait of Ali Mostafa, AI Engineer specializing in Agentic AI and Intelligent Systems"
+                width={570}
+                height={640}
+                priority
+                sizes="(max-width: 820px) 300px, 340px"
+                className="about-portrait-img"
+              />
+              <span className="about-portrait-dissolve" aria-hidden="true" />
+            </div>
+            <figcaption className="about-portrait-caption">
+              <span>{PROFILE_IDENTITY.name}</span>
+              <span>AI Engineering · NINU</span>
+            </figcaption>
+          </figure>
         </header>
 
         <section className="editorial-block" aria-labelledby="perspective-heading">
