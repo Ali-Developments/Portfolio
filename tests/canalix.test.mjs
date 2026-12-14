@@ -700,6 +700,27 @@ test("live inference defaults off before any factory or upstream call", async t 
   assert.equal(calls,0);
 });
 
+test("CANALIX_PRIMARY_PROVIDER selects groq primary and rejects invalid values", async t => {
+  assert.throws(() => configuredRoutes({ ...routeEnv, CANALIX_PRIMARY_PROVIDER: "invalid" }));
+  assert.deepEqual(
+    configuredRoutes({ ...routeEnv, CANALIX_PRIMARY_PROVIDER: "groq" }).map(r => r.id),
+    ["groq", "openrouter"],
+  );
+  assert.deepEqual(
+    configuredRoutes({ GROQ_API_KEY: "synthetic", GROQ_MODEL: "qwen/qwen3.8-27b", CANALIX_PRIMARY_PROVIDER: "groq" }).map(r => r.id),
+    ["groq"],
+  );
+
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async url => {
+    calls.push(url.hostname);
+    return completion("groq primary answer");
+  });
+  const generate = routerAdapter({ ...routeEnv, CANALIX_PRIMARY_PROVIDER: "groq" }, new AbortController().signal, 50);
+  assert.equal(await generate({ message: "test", language: "en", evidence: [] }), "groq primary answer");
+  assert.deepEqual(calls, ["api.groq.com"]);
+});
+
 test("guard structured verdict parser rejects ambiguous JSON, extra keys and truncation", () => {
   assert.equal(parseGuardVerdict("ALLOW"), true);
   assert.equal(parseGuardVerdict("DENY"), false);
