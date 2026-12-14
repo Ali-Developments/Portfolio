@@ -5,15 +5,46 @@ const topics = {
   "devsim-ai": /dev\s*sim|ديف\s*سيم/i,
   "studentops-ai": /student\s*ops|ستي?ودنت\s*[اأآ]?وبس|ستي?ودنت\s*ا?بس|شؤون الطلاب/i,
   "petronarm-ai": /petro\s*narm|بترو\s*نارم/i,
-  education: /educat|university|degree|course|studied|training|دراس|درس|اتعلم|تعليم|جامعة|جامعه|كلية|تخرج/i,
-  research: /research|pdco|experiment|بحث|أبحاث|ابحاث/i,
-  experience: /experience|intern|volunteer|career|employment|خبر|تدريب|تطوع|اشتغل/i,
-  expertise: /skills?|expertise|technolog|stack|agentic|multi.agent|langgraph|specializ|rag\b|مهار|تقني|تخصص|تكنولوج|وكلاء|ذكاء/i,
-  achievements: /award|achiev|honor|activit|جائز|جوائز|إنجاز|انجاز|نشاط/i,
-  contact: /contact|reach|email|linkedin|تواصل|اكلم|أكلم|ايميل|بريد/i,
-  profile: /who is ali|background|profile|resume|about ali|introduce|engineering principles|artificial intelligence engineering|فلسف|مبادئ|مين علي|من هو علي|نبذ|عرفني/i,
-  "professional-faq": /opportunit|open to|availability|available|متاح|فرص/i,
+  education: /educat|university|college|degree|gpa|cgpa|stud(?:y|ied)|course|training|graduat|دراس|درس|اتعلم|تعليم|جامع[ةه]|كلي[ةه]|تخرج|تقدير/i,
+  research: /research|pdco|experiment|scientific|بحث|ابحاث|تجارب/i,
+  experience: /experience|intern(?:ship)?|volunteer|career|employment|work history|qualidev|خبر[ةه]?|تدريب|تطوع|اشتغل|بيشتغل|شغال|شغل/i,
+  expertise: /skills?|expertise|technolog|tech stack|stack|framework|tool|agentic|multi[\s-]?agent|langgraph|specializ|rag\b|llm|مهار|تقني|تخصص|يتخصص|تكنولوج|وكلاء|ذكاء|ادوات/i,
+  achievements: /award|achiev|honor|recogni|activit|جائز|جوائز|انجاز|نشاط|تكريم/i,
+  contact: /contact|reach|email|linkedin|github|resume|\bcv\b|تواصل|اكلم|ايميل|بريد|سي في/i,
+  profile: /who\s+(?:is|'?s)\s+ali|about\s+(?:ali|him)|tell me about (?:ali|him)|who is he|background|bio(?:graphy)?|profile|summary|overview|introduce(?:\s+ali)?|engineering principles|artificial intelligence engineering|فلسف|مبادئ|مين علي|من هو علي|نبذ|عرفني(?:\s+ب?علي)?|احكيلي عن علي|مجاله ايه/i,
+  "professional-faq": /opportunit|open to|availability|available|hiring|hire|متاح|فرص/i,
 };
+
+const GENERAL_PROJECTS_RE =
+  /\b(?:projects?|built|portfolio|works?)\b|مشاريع|بنى ايه|عمل ايه|اعمال/i;
+
+const GREETING_RE =
+  /^(?:hi|hello|hey|good\s+(?:morning|afternoon|evening)|greetings|السلام عليكم|اهلا(?:\s+وسهلا)?|مرحبا|ازيك|عامل ايه|صباح الخير|مساء الخير)[!?.،؟\s]*$/i;
+
+const ASSISTANT_IDENTITY_RE =
+  /^(?:who\s+are\s+you|what\s+are\s+you|tell\s+me\s+about\s+yourself|introduce\s+yourself|what\s+is\s+canalix|what\s+can\s+you\s+do|how\s+can\s+you\s+help|انت\s+مين|مين\s+انت|عرفني\s+بنفسك|ايه\s+هو\s+كاناليكس|بتعمل\s+ايه)[?!.؟\s]*$/i;
+
+function normalizeIntentText(text: string): string {
+  return text
+    .normalize("NFKC")
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .trim();
+}
+
+export type AssistantIntent = "greeting" | "assistant_identity";
+
+export function classifyAssistantIntent(message: string): AssistantIntent | null {
+  const norm = normalizeIntentText(message);
+  if (!norm) return null;
+  if (GREETING_RE.test(norm)) return "greeting";
+  if (ASSISTANT_IDENTITY_RE.test(norm) && !/\bali\b|علي/i.test(norm)) {
+    return "assistant_identity";
+  }
+  return null;
+}
 
 const UNSAFE_CONTROL_OR_BIDI_RE =
   /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/u;
@@ -76,21 +107,109 @@ export function restricted(text: string): boolean {
 }
 
 export function selectTopics(input: AskAliRequest) {
-  const matches = (s: string) => Object.entries(topics)
-    .filter(([, pattern]) => pattern.test(s)).map(([topic]) => topic);
+  const matches = (s: string) => {
+    const norm = normalizeIntentText(s);
+    const hits = Object.entries(topics)
+      .filter(([, pattern]) => pattern.test(norm))
+      .map(([topic]) => topic);
+    if (GENERAL_PROJECTS_RE.test(norm) && !hits.some(t => t.endsWith("-ai"))) {
+      hits.push("devsim-ai", "studentops-ai", "petronarm-ai");
+    }
+    return [...new Set(hits)];
+  };
   const direct = matches(input.message);
   const context = input.contextId === "about-me" ? "profile"
     : input.contextId === "technical-expertise" ? "expertise" : input.contextId;
+  const previousList = input.history.filter(turn => turn.role === "user").reverse()
+    .map(turn => matches(turn.content))
+    .find(list => list.length > 0) ?? [];
+  const normMessage = normalizeIntentText(input.message);
+  if (previousList.length > 1) {
+    if (/\b(?:first|1st)\b|الاول/i.test(normMessage)) return [previousList[0]];
+    if (/\b(?:second|2nd)\b|الثاني|التاني/i.test(normMessage)) return [previousList[1]];
+    if (/\b(?:third|3rd|last)\b|الثالث|التالت|الاخير/i.test(normMessage)) return [previousList[previousList.length - 1]];
+  }
   const projects = direct.filter(t => t.endsWith("-ai"));
   if (projects.length) return projects;
-  const previous = input.history.filter(turn => turn.role === "user").reverse()
-    .flatMap(turn => matches(turn.content))[0];
-  const follow = /\bit\b|that\b|this\b|his role|contribut|project|team|دوره|دور علي|مشروع|ساهم|الفريق|فيه|فيها|عمل ايه/i.test(input.message);
+  const previous = previousList[0];
+  const follow = /\b(?:it|that|this|they|them|more|details|explain|how|why|compare|difference)\b|his role|contribut|project|team|stack|tech|personally|دوره|دور علي|مشروع|ساهم|الفريق|فيه|فيها|عمل ايه|اكتر|تفاصيل|ازاي|الفرق|تقنيات/i.test(normMessage);
   const hint = previous || context;
   if (follow && hint && hint !== "home") return [...new Set([...direct, hint])];
+  if (direct.length) return direct;
+  if (/\b(?:ali|he|his)\b|علي/i.test(normMessage)) {
+    return ["profile", "expertise"];
+  }
   return direct;
 }
 
-export function retrieve(ids: string[], corpus: Evidence[]) {
-  return ids.flatMap(id => corpus.filter(doc => doc.topic === id)).slice(0, 3);
+const SECTION_INTENT_RULES: Array<[RegExp, RegExp]> = [
+  [/role|contribut|build|built|personally|did ali|عمل|ساهم|دور|بنى/i, /contribution|experience|role/i],
+  [/team|who|collaborat|alone|فريق|مع مين/i, /attribution|team/i],
+  [/architect|stack|tech|how|langgraph|react|نظام|معماري|تقنيات/i, /architecture|overview|expertise|stack/i],
+  [/limit|safe|deploy|live|status|disclaimer|حدود|نشر/i, /boundaries|limitations|scope/i],
+  [/project|overview|what|summary|compare|مشاريع|ايه|ملخص/i, /overview|attribution|limitations|boundaries/i],
+];
+
+function scoreSection(heading: string, body: string, normQuery: string): number {
+  let score = 1;
+  if (/^##\s+overview\b/i.test(heading)) score += 3;
+  if (/attribution|limitations|boundaries/i.test(heading)) score += 2;
+  for (const [qPattern, hPattern] of SECTION_INTENT_RULES) {
+    if (qPattern.test(normQuery) && hPattern.test(heading)) score += 6;
+  }
+  const tokens = normQuery.split(/\s+/).filter(t => t.length >= 3);
+  const hay = normalizeIntentText(heading + " " + body);
+  for (const token of tokens) {
+    if (hay.includes(token)) score += 1;
+  }
+  return score;
+}
+
+function selectDocPassages(doc: Evidence, normQuery: string, maxChars: number): Evidence {
+  if (doc.text.length <= maxChars) return doc;
+  const parts = doc.text.split(/\n(?=## )/);
+  const header = parts[0] ?? "";
+  const sections = parts.slice(1).map((raw, idx) => {
+    const heading = raw.split("\n", 1)[0] ?? "";
+    return { idx, raw, score: scoreSection(heading, raw, normQuery) };
+  });
+  sections.sort((a, b) => b.score - a.score || a.idx - b.idx);
+
+  let used = header.length;
+  const chosen: Array<{ idx: number; raw: string }> = [];
+  for (const sec of sections) {
+    if (used + sec.raw.length + 2 <= maxChars) {
+      chosen.push({ idx: sec.idx, raw: sec.raw });
+      used += sec.raw.length + 2;
+    }
+  }
+  if (!chosen.length && sections[0]) {
+    const remaining = Math.max(120, maxChars - header.length - 2);
+    const lines = sections[0].raw.split("\n");
+    let snippet = "";
+    for (const line of lines) {
+      if (snippet.length + line.length + 1 > remaining) break;
+      snippet += (snippet ? "\n" : "") + line;
+    }
+    if (snippet) chosen.push({ idx: sections[0].idx, raw: snippet });
+  }
+  chosen.sort((a, b) => a.idx - b.idx);
+  const text = [header, ...chosen.map(c => c.raw)].filter(Boolean).join("\n\n").slice(0, maxChars).trim();
+  return { topic: doc.topic, text };
+}
+
+export function retrieve(
+  ids: string[],
+  corpus: Evidence[],
+  query = "",
+  maxTotalChars = 1750,
+): Evidence[] {
+  const docs = ids.flatMap(id => corpus.filter(doc => doc.topic === id)).slice(0, 3);
+  if (!docs.length) return [];
+  if (docs.length === 1 && docs[0].text.length <= 2200) return docs;
+  const totalLen = docs.reduce((sum, d) => sum + d.text.length, 0);
+  if (totalLen <= maxTotalChars) return docs;
+  const normQuery = normalizeIntentText(query);
+  const perDocBudget = Math.max(360, Math.floor(maxTotalChars / docs.length));
+  return docs.map(doc => selectDocPassages(doc, normQuery, perDocBudget));
 }

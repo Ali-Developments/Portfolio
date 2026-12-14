@@ -1,10 +1,10 @@
 import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
 import { detectMessageLanguage, validateAskAliRequest, type AskAliRequest, type AskAliResponse } from "../ask-ali/contract.ts";
-import { hasUnsafeControlChars, restricted, retrieve, selectTopics, type Evidence } from "./knowledge.ts";
+import { classifyAssistantIntent, hasUnsafeControlChars, restricted, retrieve, selectTopics, type Evidence } from "./knowledge.ts";
 import type { Providers, limits } from "./providers.ts";
 
 type Budget = ReturnType<typeof limits>;
-type Outcome = "invalid" | "protected" | "unknown" | "approved";
+type Outcome = "invalid" | "protected" | "unverified" | "unknown" | "approved" | "assistant";
 const State = Annotation.Root({
   raw: Annotation<unknown>(),
   input: Annotation<AskAliRequest>(),
@@ -36,9 +36,15 @@ function validate(raw: unknown, budget: Budget) {
   return checked.sanitized;
 }
 
+function stripJsonFence(raw: string): string {
+  const trimmed = raw.trim();
+  const match = /^```(?:json)?\s*\r?\n([\s\S]*?)\r?\n```$/i.exec(trimmed);
+  return match ? match[1].trim() : trimmed;
+}
+
 function parseDraft(s: S): AskAliResponse | null {
   try {
-    const parsed = JSON.parse(s.draft);
+    const parsed = JSON.parse(stripJsonFence(s.draft));
     if (!isPlainObject(parsed)) return null;
     const { reply, sources } = parsed;
     if (typeof reply !== "string" || !reply.trim() || reply.length > 1800 ||
@@ -66,10 +72,25 @@ export function workflow(corpus: Evidence[], providers: Providers, budget: Budge
     .addNode("scope", async s => {
       signal.throwIfAborted();
       if (restricted(s.input.message) || s.input.history.some(t => restricted(t.content))) return blocked;
+      const assistantIntent = classifyAssistantIntent(s.input.message);
+      if (assistantIntent) {
+        const ar = s.language === "ar";
+        const reply = assistantIntent === "greeting"
+          ? (ar
+              ? "أهلاً بك! أنا كاناليكس، المساعد الذكي لملف علي مصطفى المهني. اسألني عن مشاريعه، خبراته في هندسة الذكاء الاصطناعي، تعليمه، أو طرق التواصل معه."
+              : "Hello! I’m Canalix, Ali Mostafa’s AI portfolio assistant. Ask me about his AI engineering background, featured projects, technical expertise, or how to reach him.")
+          : (ar
+              ? "أنا كاناليكس، المساعد الذكي لملف علي مصطفى الهندسي. دوري أساعدك تستكشف مشاريعه وخبراته ومهاراته من المعلومات المعتمدة في الموقع."
+              : "I’m Canalix, Ali Mostafa’s AI portfolio assistant. I help visitors explore Ali’s approved background, projects, technical expertise, and contact channels.");
+        return {
+          outcome: "assistant" as const,
+          final: { reply, language: s.language, mode: "live" as const, presentationState: "responding" as const },
+        };
+      }
       return await providers.guard({ message: s.input.message, language: s.language, evidence: [] }) ? {} : blocked;
     })
     .addNode("context", s => ({ topics: selectTopics(s.input) }))
-    .addNode("retrieve", s => ({ evidence: retrieve(s.topics, corpus) }))
+    .addNode("retrieve", s => ({ evidence: retrieve(s.topics, corpus, s.input.message) }))
     .addNode("assess", s => s.evidence.length ? {} : unknown)
     .addNode("generate", async s => {
       signal.throwIfAborted();
@@ -79,10 +100,10 @@ export function workflow(corpus: Evidence[], providers: Providers, budget: Budge
     .addNode("verify", async s => {
       if (s.draft === "UNKNOWN") return unknown;
       const final = parseDraft(s);
-      if (!final) return blocked;
+      if (!final) return { outcome: "unverified" as const };
       signal.throwIfAborted();
       const cited = s.evidence.filter(e => final.sources?.includes(e.topic));
-      if (!await providers.guard({ ...question(s), evidence: cited }, final.reply)) return blocked;
+      if (!await providers.guard({ ...question(s), evidence: cited }, final.reply)) return { outcome: "unverified" as const };
       return { outcome: "approved" as const, final };
     })
     .addNode("format", s => {
@@ -90,7 +111,9 @@ export function workflow(corpus: Evidence[], providers: Providers, budget: Budge
       const ar = s.language === "ar";
       const reply = s.outcome === "unknown"
         ? ar ? "لا تتوفر لدي معلومات معتمدة كافية للإجابة عن هذا السؤال." : "I don’t have enough approved information to answer that."
-        : ar ? "أنا كاناليكس، مساعد علي الذكي. أقدر أساعدك بمعلومات عامة عن مشاريعه وخبراته." : "I’m Canalix, Ali’s AI portfolio companion. I can help with his public projects and experience.";
+        : s.outcome === "unverified"
+          ? ar ? "تعذر التحقق من إجابة مناسبة لهذا السؤال حالياً. يمكنك إعادة صياغة سؤالك حول أعمال علي." : "I couldn’t verify a grounded answer for that right now. Please try rephrasing your question about Ali’s work."
+          : ar ? "لا أستطيع تلبية هذا الطلب. يمكنك سؤالي عن مشاريع علي مصطفى العامة أو خبراته أو مهاراته التقنية." : "I can’t share or verify that request. Please ask about Ali Mostafa’s public projects, technical expertise, education, or experience.";
       return { final: { reply, language: s.language, mode: "live" as const, presentationState: "protected" as const } };
     })
     .addEdge(START, "validate")
