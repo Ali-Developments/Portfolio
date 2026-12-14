@@ -70,3 +70,10 @@
 - **Alternatives Considered:** Keeping scrolling sections beneath the orbital hero and full technical documentation case studies (preserved in earlier commit `ccb82bd`).
 - **Trade-offs:** Deep technical breakdowns remain in GitHub READMEs and workspace skills rather than dominating the public portfolio pages; mobile viewports retain a compact 3×2 touch link strip and `Index` popover for effortless discoverability.
 - **Approval Status:** Implemented per user Creative Direction Revision (awaiting final visual approval before Codex review).
+
+## DEC-012: Web-Optimized Native HTML5 Video Modals Over External Drive Redirects
+- **Decision:** Transcode both demo videos with FFmpeg into web-standard H.264 (`yuv420p`, 30 fps, `+faststart`) + AAC MP4s under `public/videos/` (`devsim-ai.mp4` at `19.03 MB`, `studentops-ai.mp4` at `6.99 MB`) and play them in a strictly lazy-loaded native HTML5 `VideoDemoModal` using relative URLs (`/videos/*.mp4`), while retaining the official Google Drive links as secondary `Drive Mirror` fallbacks.
+- **Reason:** Eliminates clunky external Google Drive redirects so visitors stay immersed inside the portfolio while keeping initial page load weight at `0` video bytes (the `<video>` element does not mount until the modal opens).
+- **Alternatives Considered:** Keeping external Google Drive links only, or provisioning Cloudflare R2 immediately.
+- **Trade-offs:** Combined repo weight increases by `26.02 MB`, which fits cleanly inside GitHub (`< 50 MB` warning / `< 100 MB` limit), Cloudflare Pages (`< 25 MB`/file), and Vercel static limits with zero extra infrastructure or paid services. If additional demos or high traffic are added later, moving only the MP4 URLs to Cloudflare R2 (10 GB free storage, \$0 egress) requires changing just `localVideoSrc` in `config/case-studies.ts`.
+- **Approval Status:** Implemented locally on `feature/phase-2-portfolio-experience` and verified in live desktop & mobile Chrome (not pushed or deployed).

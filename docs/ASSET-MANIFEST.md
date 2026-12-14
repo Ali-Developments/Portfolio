@@ -11,14 +11,27 @@ All public portfolio imagery consists exclusively of the two genuine official cl
 
 *(PetroNarm AI / PW-ADAPT has no web UI screenshots yet; presented cleanly as concise editorial prose with zero fabricated mockups.)*
 
-## 2. Official Video Demo Links
+## 2. Optimized Native HTML5 Demo Videos (`public/videos/`)
+
+Both project demos were transcoded with FFmpeg 8.1.1 (H.264 High L4.1, standard `yuv420p` TV range, 30 fps, stereo AAC 48 kHz, `+faststart` progressive streaming) and are served via relative URLs inside the strictly lazy-loaded `VideoDemoModal` (zero video bytes requested until the visitor clicks the thumbnail or `Watch Demo`):
+
+| Relative Web Path | Project | Original File (Gitignored) | Original Size & Spec | Optimized Size & Spec | Reduction |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `/videos/devsim-ai.mp4` | **DevSim AI** | `devsim-demo.mp4` | `26.00 MB`, 1920×1080, 60 fps, `yuv420p`, AAC 191 kbps, 3m 41.7s | **`19.03 MB`**, 1920×1080, 30 fps, `yuv420p`, AAC 112 kbps, 3m 41.7s, `+faststart` | `-26.8%` |
+| `/videos/studentops-ai.mp4` | **StudentOps AI** | `StudentOps_AI_LinkedIn_Final.mp4` | `15.77 MB`, 1920×1080, 30 fps, `yuvj420p` (full range), AAC 146 kbps, 55.0s | **`6.99 MB`**, 1920×1080, 30 fps, `yuv420p` (TV range), AAC ~85 kbps, 55.0s, `+faststart` | `-55.7%` |
+
+- **Combined Video Weight:** `26.02 MB` across two files (each `< 20 MB`, safely under GitHub's 50 MB warning / 100 MB hard limit, Cloudflare Pages' 25 MB single-asset limit, and Vercel's 100 MB static limit).
+- **Future Scaling Path:** If more demo videos are added or high public egress occurs, migrate the MP4 files to **Cloudflare R2** (free tier: 10 GB storage, \$0 egress) by changing only `localVideoSrc` in `config/case-studies.ts`—keeping `VideoDemoModal` unchanged.
+
+## 3. Official Google Drive Fallback Mirrors
 
 | Project | URL | Verified Status |
 | :--- | :--- | :--- |
-| **DevSim AI** | `https://drive.google.com/file/d/12GMMNre1SPadZqyz4x2iAThTlSGAyhfJ/view?usp=sharing` | HTTP 200 anonymously (`WhatsApp Video 2026-12-10 at 9.41.39 PM.mp4 - Google Drive`) |
-| **StudentOps AI** | `https://drive.google.com/file/d/1NhXFKyRaMPGO0wUmUAmx6WtUJDjVK5E4/view?usp=sharing` | HTTP 200 anonymously (`StudentOps_AI_LinkedIn_Final.mp4 - Google Drive`) |
+| **DevSim AI** | `https://drive.google.com/file/d/12GMMNre1SPadZqyz4x2iAThTlSGAyhfJ/view?usp=sharing` | HTTP 200 anonymously (linked as `Drive Mirror` inside `VideoDemoModal`) |
+| **StudentOps AI** | `https://drive.google.com/file/d/1NhXFKyRaMPGO0wUmUAmx6WtUJDjVK5E4/view?usp=sharing` | HTTP 200 anonymously (linked as `Drive Mirror` inside `VideoDemoModal`) |
 
-## 3. Private & Excluded Assets (Never Committed)
+## 4. Private & Excluded Assets (Never Committed)
 
+- `devsim-demo.mp4` and `StudentOps_AI_LinkedIn_Final.mp4` — raw unoptimized originals in workspace root remain excluded via `*.mp4` in `.gitignore` (only `/public/videos/devsim-ai.mp4` and `/public/videos/studentops-ai.mp4` are allowlisted).
 - `Ali_Mostafa_CV.pdf` — withheld from `public/` and `.gitignore`-excluded (contains personal phone number); replaced by privacy-safe `/resume` with `@media print` Save-as-PDF.
 - `.agents/skills/{devsim-portfolio,studentops-ai-portfolio,ali-personal-branding}/`, root loose skill files (`DevSim AI_SKILL.md`, `StudentOps_AI_SKILL.md`, `SKILL.md`), `Qoder_Portfolio_Starter_Kit/`, `repos.json` — excluded in `.gitignore`.

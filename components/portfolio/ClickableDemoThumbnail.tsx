@@ -1,27 +1,29 @@
+"use client";
+
 import Image from "next/image";
 
 interface ClickableDemoThumbnailProps {
   projectName: string;
-  demoVideoUrl: string;
   thumbnailSrc: string;
   thumbnailAlt: string;
+  onOpenDemo: (triggerEl: HTMLButtonElement) => void;
   priority?: boolean;
 }
 
 export function ClickableDemoThumbnail({
   projectName,
-  demoVideoUrl,
   thumbnailSrc,
   thumbnailAlt,
+  onOpenDemo,
   priority = false,
 }: ClickableDemoThumbnailProps) {
   return (
-    <a
-      href={demoVideoUrl}
-      target="_blank"
-      rel="noopener noreferrer"
+    <button
+      type="button"
       className="demo-media-link"
-      aria-label={`Watch ${projectName} demo video (opens in a new tab)`}
+      aria-haspopup="dialog"
+      aria-label={`Play ${projectName} demo video`}
+      onClick={(event) => onOpenDemo(event.currentTarget)}
     >
       <Image
         src={thumbnailSrc}
@@ -37,6 +39,6 @@ export function ClickableDemoThumbnail({
           <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.64-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" />
         </svg>
       </span>
-    </a>
+    </button>
   );
 }

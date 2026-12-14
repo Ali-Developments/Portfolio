@@ -34,6 +34,7 @@ export interface FlagshipCaseStudy {
   tags: readonly string[];
   repoUrl: string;
   repoVisibilityNote: string;
+  localVideoSrc?: string;
   demoVideoUrl?: string;
   demoThumbnailSrc?: string;
   demoThumbnailAlt?: string;
@@ -99,6 +100,7 @@ export const FLAGSHIP_CASE_STUDIES: readonly FlagshipCaseStudy[] = [
     ],
     repoUrl: "https://github.com/Ali-Developments/DevSim-AI",
     repoVisibilityNote: "Private source repository (Ali-Developments/DevSim-AI)",
+    localVideoSrc: "/videos/devsim-ai.mp4",
     demoVideoUrl:
       "https://drive.google.com/file/d/12GMMNre1SPadZqyz4x2iAThTlSGAyhfJ/view?usp=sharing",
     demoThumbnailSrc: "/images/projects/devsim/demo-thumbnail.jpg",
@@ -270,6 +272,7 @@ export const FLAGSHIP_CASE_STUDIES: readonly FlagshipCaseStudy[] = [
     ],
     repoUrl: "https://github.com/ZiadMD/StudentOps-AI-AWS",
     repoVisibilityNote: "Private collaborative repository (ZiadMD/StudentOps-AI-AWS)",
+    localVideoSrc: "/videos/studentops-ai.mp4",
     demoVideoUrl:
       "https://drive.google.com/file/d/1NhXFKyRaMPGO0wUmUAmx6WtUJDjVK5E4/view?usp=sharing",
     demoThumbnailSrc: "/images/projects/studentops/demo-thumbnail.png",

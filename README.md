@@ -4,7 +4,7 @@
 
 A distinctive interactive personal portfolio for **Ali Mostafa** (AI Engineering, Agentic AI, Multi-Agent Systems, LangGraph orchestration, and intelligent software architecture), built around a procedurally generated Three.js elliptical orbital system.
 
-> **Current Development Phase:** Phase 2 — Complete Production Portfolio implemented on `feature/phase-2-portfolio-experience` (awaiting user visual approval and Codex engineering review before push/merge). Phase 1 Orbital Motion Lab remains available at `/motion-lab`.
+> **Current Development Phase:** Phase 2 Revised — Orbital-only single-screen portfolio homepage (`/`), dedicated editorial destination pages (`/work/*`, `/about`, `/expertise`, `/contact`, `/resume`), and lazy-loaded native HTML5 demo video modals (`/videos/*.mp4`) implemented on `feature/phase-2-portfolio-experience` (awaiting user visual approval and Codex engineering review before push/merge). Phase 1 Orbital Motion Lab remains available at `/motion-lab`.
 
 ---
 
@@ -25,23 +25,37 @@ The Motion Lab separates mathematical orbital evaluation, procedural geometry co
 ```text
 Portfolio/
 ├── app/
-│   ├── globals.css                      # Provisional design tokens, responsive HUD, reduced-motion CSS
+│   ├── globals.css                      # Design tokens, orbital HUD, reduced-motion CSS
+│   ├── portfolio.css                    # Editorial destination pages, Index popover & VideoDemoModal CSS
 │   ├── icon.svg                         # Vector orbital favicon
-│   ├── layout.tsx                       # Root layout & Google font setup
-│   ├── page.tsx                         # Redirects to /motion-lab during Phase 1
-│   └── motion-lab/page.tsx              # Dedicated Motion Lab route
+│   ├── layout.tsx                       # Root layout & Space Grotesk / IBM Plex Mono setup
+│   ├── page.tsx                         # Single-screen orbital-only portfolio homepage
+│   ├── work/[slug]/page.tsx             # Concise editorial project presentations (DevSim, StudentOps, PetroNarm)
+│   ├── about/page.tsx                   # About, experience, education, knowledge sharing & honors
+│   ├── expertise/page.tsx               # Technical domains, research direction & training
+│   ├── contact/page.tsx                 # Direct channels & resume links (zero personal phone)
+│   ├── resume/page.tsx                  # Privacy-safe web & print-to-PDF resume
+│   └── motion-lab/page.tsx              # Preserved Phase 1 Orbital Motion Lab
 ├── config/
-│   ├── destinations.ts                  # Six portfolio destinations & Phase 1 preview metadata
+│   ├── destinations.ts                  # Six orbital destinations & route mapping
 │   ├── orbital.ts                       # Centralized 6-orbit parameters, central core rings, signal links
-│   └── motion.ts                        # Variation A / B / C presets & GSAP timing conventions
+│   ├── motion.ts                        # Variation A / B / C + PRODUCTION_HYBRID_VARIATION presets
+│   ├── case-studies.ts                  # Concise verified project metadata, thumbnails & /videos/*.mp4 paths
+│   └── portfolio-content.ts             # Verified personal identity, experience, skills & contact data
 ├── lib/
 │   ├── orbital-math.ts                  # Zero-allocation 3D ellipse math & analytic twist-free TubeGeometry
-│   └── webgl.ts                         # WebGL detection & responsive viewport framing metrics
+│   └── webgl.ts                         # WebGL2 detection & responsive viewport framing metrics
 ├── hooks/
 │   ├── useReducedMotion.ts              # prefers-reduced-motion media query hook
 │   └── useViewportTier.ts               # Responsive desktop / tablet / mobile scene tier hook
 ├── components/
-│   ├── motion/MotionLabExperience.tsx   # Top-level state, keyboard shortcuts (1-6, Esc, R/0), ARIA live status
+│   ├── portfolio/OrbitalPortfolioHero.tsx # Single-screen Hybrid Orbital homepage & route transition veil
+│   ├── portfolio/DestinationShell.tsx     # Consistent ← Back to Orbit top bar & GSAP entrance wrapper
+│   ├── portfolio/DestinationIndexMenu.tsx # Minimal unobtrusive accessible route Index popover
+│   ├── portfolio/ProjectEditorialBody.tsx # Client editorial shell wiring thumbnail + Watch Demo to modal
+│   ├── portfolio/ClickableDemoThumbnail.tsx # Lightly framed 16:9 thumbnail button with centered play icon
+│   ├── portfolio/VideoDemoModal.tsx       # Strictly lazy-loaded native HTML5 MP4 player + Drive Mirror
+│   ├── motion/MotionLabExperience.tsx   # Phase 1 Motion Lab state, keyboard shortcuts & ARIA live status
 │   ├── orbital/OrbitalCanvas.tsx        # R3F <Canvas>, adaptive DPR, context-loss handling, WebGL fallback
 │   ├── orbital/OrbitalScene.tsx         # Shared orbital engine, Variation C GSAP timeline, DOM label projection
 │   ├── orbital/OrbitalPath.tsx          # Custom GLSL elliptical orbit shader (depth fade, highlight, draw-in)
@@ -50,13 +64,18 @@ Portfolio/
 │   ├── orbital/SignalStreams.tsx        # Variation B inter-node geodesic signal arcs & diamond pulses
 │   ├── orbital/CameraRig.tsx            # Drei OrbitControls + GSAP camera focus/reset + pointer tilt parallax
 │   ├── orbital/ProjectedLabels.tsx      # Zero-re-render projected DOM labels with edge-aware flip logic
-│   ├── navigation/MotionLabHUD.tsx      # Identity mark, Variation A/B/C switcher, reduced-motion & reset controls
-│   ├── navigation/AccessibleNavBar.tsx  # Conventional recruiter & keyboard-accessible destination bar
-│   ├── navigation/DestinationPreview.tsx# GSAP-animated destination preview drawer (non-invented Phase 1 copy)
+│   ├── navigation/                      # Motion Lab HUD, AccessibleNavBar & DestinationPreview
 │   └── ui/WebGLFallback.tsx             # Interactive 2D SVG orbital fallback when WebGL is unavailable
+├── public/
+│   ├── images/projects/                 # Genuine DevSim & StudentOps 16:9 demo thumbnails
+│   └── videos/                          # Web-optimized H.264/AAC +faststart MP4s (devsim-ai, studentops-ai)
 └── docs/
     ├── ARCHITECTURE.md                  # System architecture, dependencies, rendering & state design
     ├── MOTION-SPEC.md                   # Orbital parameters, 3 variations, easing, responsive & reduced motion
+    ├── BRAND.md                         # Visual identity and editorial guardrails
+    ├── CONTENT-EVIDENCE.md              # Source provenance and claim verification matrix
+    ├── ASSET-MANIFEST.md                # Genuine thumbnails, optimized MP4 specs, hosting & privacy rules
+    ├── PHASE-2-REPORT.md                # Phase 2 verification, performance, and skills usage report
     ├── DECISIONS.md                     # Architectural and visual decision log
     └── HANDOFF.md                       # Engineering report and handoff
 ```

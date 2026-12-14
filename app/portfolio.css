@@ -673,6 +673,73 @@
   border-color: var(--color-orbit-highlight);
 }
 
+/* Native HTML5 Video Demo Modal */
+.video-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(16px, 3.5vw, 40px);
+  background: rgba(6, 6, 10, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.video-modal-dialog {
+  width: min(1040px, 100%);
+  max-height: 92dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: clamp(16px, 2.2vw, 24px);
+  border-radius: var(--radius-md);
+  background: var(--surface-panel-solid);
+  border: 1px solid var(--color-border-active);
+  box-shadow: 0 32px 96px rgba(2, 2, 8, 0.82);
+}
+
+.video-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.video-modal-title {
+  margin-top: 2px;
+  font-size: clamp(1.1rem, 1.8vw, 1.4rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+}
+
+.video-modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.video-modal-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: calc(92dvh - 110px);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: #040407;
+  border: 1px solid var(--surface-hairline);
+}
+
+.video-modal-player {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  background: #040407;
+}
+
 /* ==========================================================================
    6. Shared Hairline Lists, Contact & Resume
    ========================================================================== */
