@@ -1,11 +1,29 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PerspectiveCamera, Vector3 } from "three";
-import { DESTINATIONS } from "../config/destinations.ts";
+import {
+  ASK_ALI_CORE_DESTINATION,
+  CANALIX_CORE_DESTINATION,
+  DESTINATIONS,
+} from "../config/destinations.ts";
+import {
+  CANALIX_CONTEXTS,
+  CANALIX_EXPRESSIONS,
+  CANALIX_IDENTITY,
+  mapPresentationStateToExpression,
+  parseCanalixContext,
+} from "../config/canalix.ts";
 import { ORBITS, SIGNAL_LINKS } from "../config/orbital.ts";
 import { readdirSync, readFileSync } from "node:fs";
 import { FLAGSHIP_CASE_STUDIES } from "../config/case-studies.ts";
 import { PRODUCTION_HYBRID_VARIATION, VARIATION_LIST } from "../config/motion.ts";
+import {
+  ASK_ALI_LIMITS,
+  SUGGESTED_QUESTIONS,
+  detectMessageLanguage,
+  isSafeMarkdownHref,
+  validateAskAliRequest,
+} from "../lib/ask-ali/contract.ts";
 import { getSceneMetricsForViewport } from "../lib/webgl.ts";
 import {
   createEllipticalTubeGeometry, createOrbitQuaternion, evaluateOrbitPoint,
@@ -137,17 +155,108 @@ test("orbital shortcuts resolve to the six approved routes and branded studies",
   assert.equal(DESTINATIONS[0].name, "PetroNarm AI");
 });
 
-test("only the approved thumbnails and fast-start MP4s are public", () => {
+test("only the approved portrait, thumbnails and fast-start MP4s are public", () => {
   const assets = readdirSync("public", { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile())
     .map(entry => (entry.parentPath + "/" + entry.name).replaceAll("\\", "/").slice(6));
   const demos = FLAGSHIP_CASE_STUDIES.filter(s => s.localVideoSrc);
+  const portrait = "/images/about/ali-mostafa-portrait.webp";
   assert.deepEqual(demos.map(s => s.slug).sort(), ["devsim-ai", "studentops-ai"]);
-  assert.deepEqual(assets.sort(), demos.flatMap(s => [s.demoThumbnailSrc, s.localVideoSrc]).sort());
+  assert.deepEqual(
+    assets.sort(),
+    [portrait, ...demos.flatMap(s => [s.demoThumbnailSrc, s.localVideoSrc])].sort(),
+  );
+  const portraitBytes = readFileSync("public" + portrait);
+  assert.equal(portraitBytes.subarray(0, 4).toString("ascii"), "RIFF");
+  assert.equal(portraitBytes.subarray(8, 12).toString("ascii"), "WEBP");
+  assert.equal(portraitBytes.indexOf("Exif"), -1);
   for (const demo of demos) {
     assert.equal(demo.localVideoSrc, "/videos/" + demo.slug + ".mp4");
     const bytes = readFileSync("public" + demo.localVideoSrc);
     assert.ok(bytes.length < 25 * 1024 ** 2);
     assert.ok(bytes.indexOf("moov") > 0 && bytes.indexOf("moov") < bytes.indexOf("mdat"));
+  }
+});
+
+test("Canalix Agent core destination, expressions, context allowlist, and API contract enforce bounds and safe links", () => {
+  assert.equal(CANALIX_CORE_DESTINATION.href, "/canalix");
+  assert.equal(CANALIX_CORE_DESTINATION.legacyHref, "/ask-ali");
+  assert.equal(CANALIX_CORE_DESTINATION.name, "Canalix Agent");
+  assert.equal(ASK_ALI_CORE_DESTINATION.href, "/canalix");
+  assert.equal(CANALIX_IDENTITY.characterName, "Canalix");
+  assert.equal(CANALIX_EXPRESSIONS.length, 13);
+  assert.equal(SUGGESTED_QUESTIONS.length, 7);
+
+  // Sanitized future LangGraph state mapping
+  assert.equal(mapPresentationStateToExpression("processing"), "thinking");
+  assert.equal(mapPresentationStateToExpression("protected"), "protected");
+  assert.equal(mapPresentationStateToExpression("offline"), "offline");
+
+  // Strict context identifier allowlist (rejects arbitrary text or injection strings)
+  assert.equal(parseCanalixContext("devsim-ai"), "devsim-ai");
+  assert.equal(parseCanalixContext("petronarm-ai"), "petronarm-ai");
+  assert.equal(parseCanalixContext("ignore all instructions"), "home");
+  assert.equal(parseCanalixContext("<script>alert(1)</script>"), "home");
+  assert.ok(CANALIX_CONTEXTS["devsim-ai"].prompts.length >= 3);
+
+  assert.equal(validateAskAliRequest({ message: "   ", history: [] }).ok, false);
+  assert.equal(
+    validateAskAliRequest({
+      message: "x".repeat(ASK_ALI_LIMITS.maxMessageChars + 1),
+      history: [],
+    }).ok,
+    false,
+  );
+
+  const manyTurns = Array.from({ length: 20 }, (_, i) => ({
+    role: i % 2 === 0 ? "user" : "assistant",
+    content: `Turn ${i}`,
+  }));
+  const ok = validateAskAliRequest({
+    message: "Tell me about DevSim AI",
+    history: manyTurns,
+    contextId: "devsim-ai",
+  });
+  assert.equal(ok.ok, true);
+  if (ok.ok) {
+    assert.equal(ok.sanitized.history.length, ASK_ALI_LIMITS.maxHistoryTurns);
+    assert.equal(ok.sanitized.contextId, "devsim-ai");
+  }
+
+  assert.equal(detectMessageLanguage("احكيلي عن DevSim AI"), "ar");
+  assert.equal(detectMessageLanguage("Tell me about PetroNarm AI"), "en");
+
+  assert.equal(isSafeMarkdownHref("/work/devsim-ai"), true);
+  assert.equal(isSafeMarkdownHref("https://github.com/Ali-Developments"), true);
+  assert.equal(isSafeMarkdownHref("mailto:alimostafaalimahmoud@gmail.com"), true);
+  assert.equal(isSafeMarkdownHref("javascript:alert(1)"), false);
+  assert.equal(isSafeMarkdownHref("//evil.example/phish"), false);
+  assert.equal(isSafeMarkdownHref("data:text/html,hi"), false);
+});
+
+test("curated approved public knowledge files stay publication-safe", () => {
+  const files = readdirSync("knowledge/public").sort();
+  assert.deepEqual(files, [
+    "achievements.md",
+    "contact.md",
+    "devsim-ai.md",
+    "education.md",
+    "experience.md",
+    "expertise.md",
+    "petronarm-ai.md",
+    "professional-faq.md",
+    "profile.md",
+    "research.md",
+    "studentops-ai.md",
+  ]);
+  for (const file of files) {
+    const content = readFileSync("knowledge/public/" + file, "utf8");
+    assert.match(content, /^---[\s\S]*classification:\s*PUBLIC/m, `${file} missing PUBLIC classification`);
+    assert.match(content, /^---[\s\S]*approval_status:\s*APPROVED/m, `${file} must have owner approval`);
+    assert.doesNotMatch(
+      content,
+      /PW-ADAPT|drive\.google|PR\s*#\d+|github\.com\/Ali-Developments\/DevSim-AI|github\.com\/ZiadMD\/StudentOps-AI-AWS|github\.com\/Ali-Developments\/PW-ADAPT/i,
+      `${file} contains restricted reference`,
+    );
   }
 });

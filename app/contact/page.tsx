@@ -11,7 +11,11 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
   return (
-    <DestinationShell sectionLabel="Contact">
+    <DestinationShell
+      sectionLabel="Contact"
+      environment="contact"
+      companionContext="contact"
+    >
       <article className="editorial-page">
         <header className="editorial-header">
           <p className="editorial-kicker">{PROFILE_IDENTITY.location}</p>

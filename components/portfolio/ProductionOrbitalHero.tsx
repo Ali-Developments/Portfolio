@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  CANALIX_CORE_DESTINATION,
   DESTINATION_BY_ID,
   DESTINATIONS,
   type DestinationId,
@@ -13,7 +14,7 @@ import {
   PRODUCTION_HYBRID_VARIATION,
 } from "@/config/motion";
 import { PROFILE_IDENTITY } from "@/config/portfolio-data";
-import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { useMotionPreference } from "@/hooks/useMotionPreference";
 import { useViewportTier } from "@/hooks/useViewportTier";
 import { OrbitalCanvas } from "@/components/orbital/OrbitalCanvas";
 import { DestinationIndexMenu } from "@/components/portfolio/DestinationShell";
@@ -23,12 +24,17 @@ const INTRO_SESSION_KEY = "ali_portfolio_orbital_intro_played";
 export function ProductionOrbitalHero() {
   const router = useRouter();
   const metrics = useViewportTier();
-  const prefersReduced = useReducedMotion();
-  const [paused, setPaused] = useState(false);
-  const systemReducedMotion = prefersReduced || paused;
+  const {
+    prefersReducedMotion: prefersReduced,
+    userPaused: paused,
+    motionReduced: systemReducedMotion,
+    toggleMotionPause,
+  } = useMotionPreference();
 
   const [hoveredId, setHoveredId] = useState<DestinationId | null>(null);
   const [selectedId, setSelectedId] = useState<DestinationId | null>(null);
+  const [coreHovered, setCoreHovered] = useState(false);
+  const [coreFocused, setCoreFocused] = useState(false);
   const [isTransitioningOut, setIsTransitioningOut] = useState(false);
   const [shortcutsEnabled, setShortcutsEnabled] = useState(true);
   const [resetCounter, setResetCounter] = useState(0);
@@ -86,6 +92,8 @@ export function ProductionOrbitalHero() {
     clearPendingTimers();
     setSelectedId(null);
     setHoveredId(null);
+    setCoreFocused(false);
+    setCoreHovered(false);
     setIsTransitioningOut(false);
     setResetCounter((c) => c + 1);
   }, [clearPendingTimers]);
@@ -94,6 +102,7 @@ export function ProductionOrbitalHero() {
     (id: DestinationId) => {
       clearPendingTimers();
       setIsTransitioningOut(false);
+      setCoreFocused(false);
       setSelectedId(id);
       setHoveredId(null);
 
@@ -117,6 +126,31 @@ export function ProductionOrbitalHero() {
     },
     [clearPendingTimers, router, systemReducedMotion],
   );
+
+  const handleEnterCanalix = useCallback(() => {
+    clearPendingTimers();
+    setIsTransitioningOut(false);
+    setSelectedId(null);
+    setHoveredId(null);
+    setCoreFocused(true);
+
+    const targetPath = CANALIX_CORE_DESTINATION.href;
+    if (systemReducedMotion) {
+      router.push(targetPath);
+      return;
+    }
+
+    router.prefetch(targetPath);
+    fadeTimerRef.current = window.setTimeout(() => {
+      fadeTimerRef.current = null;
+      setIsTransitioningOut(true);
+    }, 480);
+
+    navTimerRef.current = window.setTimeout(() => {
+      navTimerRef.current = null;
+      router.push(targetPath);
+    }, 760);
+  }, [clearPendingTimers, router, systemReducedMotion]);
 
   useEffect(() => {
     window.addEventListener("popstate", handleReset);
@@ -160,6 +194,11 @@ export function ProductionOrbitalHero() {
         return;
       }
 
+      if (event.key.toLowerCase() === "a") {
+        handleEnterCanalix();
+        return;
+      }
+
       const matched = DESTINATIONS.find((d) => d.shortcutKey === event.key);
       if (matched) {
         handleSelectDestination(matched.id);
@@ -168,7 +207,7 @@ export function ProductionOrbitalHero() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleReset, handleSelectDestination, shortcutsEnabled]);
+  }, [handleEnterCanalix, handleReset, handleSelectDestination, shortcutsEnabled]);
 
   useEffect(() => {
     return () => {
@@ -176,15 +215,29 @@ export function ProductionOrbitalHero() {
     };
   }, []);
 
-  const focusedName = selectedId
-    ? DESTINATION_BY_ID[selectedId].name
-    : hoveredId
-      ? DESTINATION_BY_ID[hoveredId].name
-      : null;
+  const focusedName = coreFocused
+    ? CANALIX_CORE_DESTINATION.name
+    : selectedId
+      ? DESTINATION_BY_ID[selectedId].name
+      : coreHovered
+        ? `${CANALIX_CORE_DESTINATION.name} — ${CANALIX_CORE_DESTINATION.subtitle}`
+        : hoveredId
+          ? DESTINATION_BY_ID[hoveredId].name
+          : null;
 
-  const liveStatus = selectedId
-    ? `Entering ${DESTINATION_BY_ID[selectedId].name}.`
-    : "Interactive orbital portfolio ready. Select a node or open Index.";
+  const liveStatus = coreFocused
+    ? `Entering ${CANALIX_CORE_DESTINATION.name}.`
+    : selectedId
+      ? `Entering ${DESTINATION_BY_ID[selectedId].name}.`
+      : "Interactive orbital portfolio ready. Select a node, enter Canalix Agent at the center, or open Index.";
+
+  const coreLabel = useMemo(
+    () => ({
+      title: CANALIX_CORE_DESTINATION.name,
+      subtitle: CANALIX_CORE_DESTINATION.subtitle,
+    }),
+    [],
+  );
 
   return (
     <main className="orbital-home-stage" aria-label="Ali Mostafa Orbital Portfolio">
@@ -204,7 +257,7 @@ export function ProductionOrbitalHero() {
 
       {!prefersReduced && (
         <button className="skip-link" type="button" aria-pressed={paused}
-          onClick={() => setPaused((value) => !value)}>
+          onClick={toggleMotionPause}>
           {paused ? "Resume orbital motion" : "Pause orbital motion"}
         </button>
       )}
@@ -213,18 +266,23 @@ export function ProductionOrbitalHero() {
         {liveStatus}
       </p>
 
-      {/* Full-viewport Hybrid Orbital System */}
+      {/* Full-viewport Hybrid Orbital System with 3D Canalix Core Companion */}
       <OrbitalCanvas
         metrics={metrics}
         variation={activeVariation}
         hoveredId={hoveredId}
         selectedId={selectedId}
+        coreFocused={coreFocused}
+        showCanalixCore
+        coreLabel={coreLabel}
         resetCounter={resetCounter}
         cinematicTrigger={playIntroThisSession ? 1 : 0}
         reducedMotion={systemReducedMotion}
         onHover={setHoveredId}
+        onCoreHoverChange={setCoreHovered}
         onSelect={handleSelectDestination}
         onReset={handleReset}
+        onCoreActivate={handleEnterCanalix}
       />
 
       {/* Minimal integrated top identity + unobtrusive Index & Resume */}
@@ -243,6 +301,7 @@ export function ProductionOrbitalHero() {
           <DestinationIndexMenu
             variant="orbital"
             onSelectOrbit={handleSelectDestination}
+            onSelectCore={handleEnterCanalix}
           />
         </div>
       </header>
@@ -253,8 +312,10 @@ export function ProductionOrbitalHero() {
           <p className="orbital-concept">{PROFILE_IDENTITY.concept}</p>
           <p className="orbital-cue">
             {focusedName
-              ? `Focusing ${focusedName}`
-              : "Drag to orbit, select a node to enter, or press 1–6"}
+              ? coreFocused
+                ? `Entering ${focusedName}`
+                : `Focusing ${focusedName}`
+              : "Select a node (1–6) or meet Canalix Agent at the center (A)"}
           </p>
         </div>
 
@@ -276,6 +337,23 @@ export function ProductionOrbitalHero() {
         className="orbital-touch-rail"
         aria-label="Direct portfolio destinations"
       >
+        <Link
+          href={CANALIX_CORE_DESTINATION.href}
+          prefetch={false}
+          className="orbital-touch-link orbital-touch-link-core"
+          onMouseEnter={() => setCoreHovered(true)}
+          onMouseLeave={() => setCoreHovered(false)}
+          onFocus={() => setCoreHovered(true)}
+          onBlur={() => setCoreHovered(false)}
+          onClick={(e) => {
+            if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+              e.preventDefault();
+              handleEnterCanalix();
+            }
+          }}
+        >
+          {CANALIX_CORE_DESTINATION.name}
+        </Link>
         {DESTINATIONS.map((dest) => (
           <Link
             key={dest.id}

@@ -26,6 +26,8 @@ export interface OrbitalSceneProps {
   hoveredId: DestinationId | null;
   selectedId: DestinationId | null;
   coreHovered: boolean;
+  coreFocused?: boolean;
+  showCanalixCore?: boolean;
   resetCounter: number;
   cinematicTrigger: number;
   reducedMotion: boolean;
@@ -34,6 +36,7 @@ export interface OrbitalSceneProps {
   onCoreHover: (hovered: boolean) => void;
   onSelect: (id: DestinationId) => void;
   onReset: () => void;
+  onCoreActivate?: () => void;
 }
 
 // Module-level scratch vectors for zero-allocation screen projection
@@ -46,6 +49,8 @@ export function OrbitalScene({
   hoveredId,
   selectedId,
   coreHovered,
+  coreFocused = false,
+  showCanalixCore = false,
   resetCounter,
   cinematicTrigger,
   reducedMotion,
@@ -54,6 +59,7 @@ export function OrbitalScene({
   onCoreHover,
   onSelect,
   onReset,
+  onCoreActivate,
 }: OrbitalSceneProps) {
   const { size, camera } = useThree();
   const assemblyRef = useRef<THREE.Group | null>(null);
@@ -195,7 +201,7 @@ export function OrbitalScene({
         : 1;
     group.scale.setScalar(metrics.orbitalScale * breath);
     // Mobile hides resting labels, so skip their DOM writes and projection.
-    if (metrics.tier === "mobile" && !hoveredId && !coreHovered) return;
+    if (metrics.tier === "mobile" && !hoveredId && !coreHovered && !coreFocused) return;
     group.updateWorldMatrix(true, false);
     camera.updateMatrixWorld();
 
@@ -248,7 +254,7 @@ export function OrbitalScene({
 
     // Project central core tooltip anchor
     const coreEl = labelRefs.current.core;
-    if (coreEl && coreHovered) {
+    if (coreEl && (coreHovered || coreFocused)) {
       CORE_WORLD.set(0, -0.78, 0).applyMatrix4(group.matrixWorld);
       CORE_WORLD.project(camera);
       const cx = (CORE_WORLD.x + 1) * halfW;
@@ -258,7 +264,9 @@ export function OrbitalScene({
   });
 
   const activeFocusId = selectedId ?? hoveredId;
-  const hasFocus = activeFocusId !== null;
+  const hasNodeFocus = activeFocusId !== null;
+  const hasCoreFocus = coreHovered || coreFocused;
+  const hasFocus = hasNodeFocus || hasCoreFocus;
 
   return (
     <>
@@ -266,6 +274,7 @@ export function OrbitalScene({
         metrics={metrics}
         variation={variation}
         selectedId={selectedId}
+        coreFocused={coreFocused}
         resetCounter={resetCounter}
         cinematicTrigger={cinematicTrigger}
         reducedMotion={reducedMotion}
@@ -278,12 +287,15 @@ export function OrbitalScene({
         <CentralCore
           rotationMultiplier={variation.coreRotationMultiplier}
           evolutionAmplitude={variation.coreEvolutionAmplitude}
-          isDimmed={hasFocus}
+          isDimmed={hasNodeFocus && !hasCoreFocus}
           coreHovered={coreHovered}
+          coreFocused={coreFocused}
+          showCanalixCore={showCanalixCore}
+          pointerRef={pointerRef}
           reducedMotion={reducedMotion}
           revealProgressRef={coreRevealRef}
           onCoreHover={onCoreHover}
-          onReset={onReset}
+          onActivate={onCoreActivate ?? onReset}
         />
 
         {ORBITS.map((orbit, index) => {

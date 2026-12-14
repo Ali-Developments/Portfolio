@@ -4,9 +4,19 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import gsap from "gsap";
-import { useReducedMotion } from "@/hooks/useReducedMotion";
-
-import { DESTINATION_BY_ID, type DestinationId } from "@/config/destinations";
+import { useMotionPreference } from "@/hooks/useMotionPreference";
+import {
+  CANALIX_CORE_DESTINATION,
+  DESTINATION_BY_ID,
+  type DestinationId,
+} from "@/config/destinations";
+import type {
+  CanalixContextId,
+  LivingEnvironmentVariant,
+} from "@/config/canalix";
+import { CanalixAvatar } from "@/components/canalix/CanalixAvatar";
+import { CanalixCompanion } from "@/components/canalix/CanalixCompanion";
+import { DynamicPageEnvironment } from "@/components/living/DynamicPageEnvironment";
 
 const INDEX_ORDER: readonly DestinationId[] = [
   "devsim-ai", "studentops-ai", "petronarm-ai", "about-me", "technical-expertise", "contact",
@@ -15,15 +25,18 @@ const INDEX_ORDER: readonly DestinationId[] = [
 interface DestinationIndexMenuProps {
   variant?: "orbital" | "destination";
   onSelectOrbit?: (id: DestinationId) => void;
+  onSelectCore?: () => void;
 }
 
 export function DestinationIndexMenu({
   variant = "destination",
   onSelectOrbit,
+  onSelectCore,
 }: DestinationIndexMenuProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const { prefersReducedMotion, userPaused, toggleMotionPause } = useMotionPreference();
 
   useEffect(() => {
     setOpen(false);
@@ -73,6 +86,52 @@ export function DestinationIndexMenu({
             className="index-popover"
             aria-label="Portfolio destinations"
           >
+            <p className="index-popover-label">Central Core</p>
+            <ul className="index-list" style={{ marginBottom: "10px" }}>
+              <li>
+                {variant === "orbital" && onSelectCore ? (
+                  <button
+                    type="button"
+                    className="index-item index-item-core"
+                    onClick={() => {
+                      setOpen(false);
+                      onSelectCore();
+                    }}
+                  >
+                    <span className="index-item-key">
+                      {CANALIX_CORE_DESTINATION.shortcutKey}
+                    </span>
+                    <span className="index-item-title index-item-title-with-avatar">
+                      <CanalixAvatar expression="idle" size={22} />
+                      <span>{CANALIX_CORE_DESTINATION.name}</span>
+                    </span>
+                    <span className="index-item-kind">Core</span>
+                  </button>
+                ) : (
+                  <Link
+                    href={CANALIX_CORE_DESTINATION.href}
+                    className="index-item index-item-core"
+                    aria-current={
+                      pathname === CANALIX_CORE_DESTINATION.href ||
+                      pathname === CANALIX_CORE_DESTINATION.legacyHref
+                        ? "page"
+                        : undefined
+                    }
+                    onClick={() => setOpen(false)}
+                  >
+                    <span className="index-item-key">
+                      {CANALIX_CORE_DESTINATION.shortcutKey}
+                    </span>
+                    <span className="index-item-title index-item-title-with-avatar">
+                      <CanalixAvatar expression="idle" size={22} />
+                      <span>{CANALIX_CORE_DESTINATION.name}</span>
+                    </span>
+                    <span className="index-item-kind">Core</span>
+                  </Link>
+                )}
+              </li>
+            </ul>
+
             <p className="index-popover-label">Orbital Destinations</p>
             <ul className="index-list">
               {INDEX_ORDER.map((id) => {
@@ -115,6 +174,16 @@ export function DestinationIndexMenu({
             </ul>
 
             <div className="index-secondary">
+              {!prefersReducedMotion && (
+                <button
+                  type="button"
+                  className="index-secondary-link index-mobile-motion"
+                  aria-pressed={userPaused}
+                  onClick={toggleMotionPause}
+                >
+                  {userPaused ? "Resume motion" : "Pause motion"}
+                </button>
+              )}
               <Link
                 href="/resume"
                 className="index-secondary-link"
@@ -132,18 +201,35 @@ export function DestinationIndexMenu({
 
 interface DestinationShellProps {
   sectionLabel: string;
+  environment?: LivingEnvironmentVariant;
+  companionContext?: CanalixContextId;
+  hideCompanion?: boolean;
   children: React.ReactNode;
 }
 
 export function DestinationShell({
   sectionLabel,
+  environment = "none",
+  companionContext = "home",
+  hideCompanion = false,
   children,
 }: DestinationShellProps) {
   const contentRef = useRef<HTMLDivElement | null>(null);
-  const reducedMotion = useReducedMotion();
+  const {
+    prefersReducedMotion,
+    userPaused,
+    motionReduced,
+    toggleMotionPause,
+  } = useMotionPreference();
 
   useEffect(() => {
-    if (reducedMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches || !contentRef.current) return;
+    if (
+      motionReduced ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      !contentRef.current
+    ) {
+      return;
+    }
 
     const ctx = gsap.context(() => {
       gsap.fromTo(
@@ -160,10 +246,12 @@ export function DestinationShell({
     }, contentRef);
 
     return () => ctx.revert();
-  }, [reducedMotion]);
+  }, [motionReduced]);
 
   return (
     <div className="dest-page-root">
+      <DynamicPageEnvironment variant={environment} />
+
       <header className="dest-topbar">
         <Link href="/" className="back-orbit-btn">
           <span aria-hidden="true">←</span>
@@ -172,6 +260,16 @@ export function DestinationShell({
 
         <div className="dest-topbar-right">
           <span className="dest-topbar-context">{sectionLabel}</span>
+          {!prefersReducedMotion && (
+            <button
+              type="button"
+              className="minimal-control-btn motion-toggle-btn"
+              aria-pressed={userPaused}
+              onClick={toggleMotionPause}
+            >
+              {userPaused ? "Resume motion" : "Pause motion"}
+            </button>
+          )}
           <DestinationIndexMenu variant="destination" />
         </div>
       </header>
@@ -179,6 +277,8 @@ export function DestinationShell({
       <main ref={contentRef} className="dest-main">
         {children}
       </main>
+
+      {!hideCompanion && <CanalixCompanion contextId={companionContext} />}
     </div>
   );
 }

@@ -1,6 +1,16 @@
 """Portfolio regressions. Run through python tests/browser.py --portfolio."""
 import re
+import time
 from playwright.sync_api import expect
+
+
+def wait_for(page, expr, timeout=10000):
+    deadline = time.monotonic() + timeout / 1000
+    while time.monotonic() < deadline:
+        if page.evaluate(expr):
+            return
+        page.wait_for_timeout(40)
+    raise TimeoutError(f"Condition timed out under CSP: {expr}")
 
 ROUTES = ["/work/petronarm-ai", "/work/devsim-ai", "/work/studentops-ai",
           "/expertise", "/about", "/contact"]
@@ -43,7 +53,7 @@ def verify_player(page, base, slug, out, width):
         video = page.locator("video")
         close = page.locator("dialog button")
         expect(close).to_be_focused()
-        page.wait_for_function("""()=>{
+        wait_for(page, """()=>{
           const v=document.querySelector('video');
           return v && v.currentTime>0.1 && v.videoWidth && !v.muted &&
             v.playsInline && v.webkitAudioDecodedByteCount>0
@@ -55,7 +65,7 @@ def verify_player(page, base, slug, out, width):
             assert video.evaluate("""v=>{const r=v.getBoundingClientRect();
                 return r.left>=0 && r.right<=innerWidth && r.bottom<=innerHeight}""")
             video.evaluate("v=>v.currentTime=v.duration/2")
-            page.wait_for_function("""()=>{
+            wait_for(page, """()=>{
               const v=document.querySelector('video');
               return !v.seeking && v.currentTime>=v.duration/2 && v.readyState>=2
             }""")
@@ -65,7 +75,7 @@ def verify_player(page, base, slug, out, width):
                 v.requestFullscreen()
             }, {once:true, capture:true})""")
             page.keyboard.press("f")
-            page.wait_for_function("document.fullscreenElement===document.querySelector('video')", timeout=5000)
+            wait_for(page, "document.fullscreenElement===document.querySelector('video')", timeout=5000)
             page.evaluate("document.exitFullscreen()")
             close.focus()
             for key in ["Tab"] * 9 + ["Shift+Tab"] * 9:
@@ -104,14 +114,32 @@ def run_portfolio(browser, base, out):
         page.wait_for_timeout(2300)
         assert page.evaluate("document.documentElement.scrollHeight<=innerHeight")
         page.screenshot(path=out / f"home-{width}.png", scale="css")
-        assert page.locator(".orbital-touch-link").evaluate_all("a=>a.map(e=>e.pathname)") == ROUTES
+        assert page.locator(".orbital-touch-link").evaluate_all("a=>a.map(e=>e.pathname)") == ["/canalix", *ROUTES]
         index = page.get_by_role("button", name="Index", exact=True)
         index.click()
-        for row in page.locator(".index-item").all():
+        expect(page.locator(".index-item-core")).to_contain_text("Canalix")
+        for row in page.locator(".index-item:not(.index-item-core)").all():
             key = int(row.locator(".index-item-key").inner_text())
             assert row.locator(".index-item-title").inner_text() == [
                 "PetroNarm AI", "DevSim AI", "StudentOps AI", "Technical Expertise",
                 "About Me", "Contact"][key-1]
+        mobile_pause = page.locator(".index-mobile-motion")
+        if width == 390:
+            expect(mobile_pause).to_be_visible()
+            expect(mobile_pause).to_have_attribute("aria-pressed", "false")
+            mobile_pause.click()
+            expect(mobile_pause).to_have_attribute("aria-pressed", "true")
+            expect(page.locator("html")).to_have_attribute("data-motion-paused", "true")
+            page.goto(base + "/about")
+            page.get_by_role("button", name="Index", exact=True).click()
+            expect(mobile_pause).to_have_attribute("aria-pressed", "true")
+            mobile_pause.press("Enter")
+            expect(page.locator("html")).to_have_attribute("data-motion-paused", "false")
+            page.goto(base + "/")
+            index = page.get_by_role("button", name="Index", exact=True)
+            index.click()
+        else:
+            expect(mobile_pause).to_be_hidden()
         page.keyboard.press("Escape")
         expect(index).to_be_focused()
         if width in (1440, 390):

@@ -15,6 +15,7 @@ interface CameraRigProps {
   metrics: ResponsiveSceneMetrics;
   variation: MotionVariationConfig;
   selectedId: DestinationId | null;
+  coreFocused?: boolean;
   resetCounter: number;
   cinematicTrigger: number;
   reducedMotion: boolean;
@@ -34,6 +35,7 @@ export function CameraRig({
   metrics,
   variation,
   selectedId,
+  coreFocused = false,
   resetCounter,
   cinematicTrigger,
   reducedMotion,
@@ -59,7 +61,7 @@ export function CameraRig({
     const controls = controlsRef.current;
     if (!controls) return;
 
-    const arrival = variation.enableCinematicIntro && !selectedId &&
+    const arrival = variation.enableCinematicIntro && !selectedId && !coreFocused &&
       !reducedMotion && lastIntro.current !== cinematicTrigger;
     lastIntro.current = cinematicTrigger;
     FOCUS_CAM_POS.set(...metrics.cameraPosition);
@@ -71,6 +73,9 @@ export function CameraRig({
       camera.position.y += 2.35;
       camera.position.z += 3.2;
       controls.target.set(0, 0, 0);
+    } else if (coreFocused) {
+      FOCUS_CAM_POS.set(0, 0.12, Math.max(3.55, metrics.cameraPosition[2] * 0.34));
+      FOCUS_TARGET.set(0, 0, 0);
     } else if (selectedId) {
       const orbitIdx = ORBITS.findIndex((o) => o.destinationId === selectedId);
       const nodePos = nodePositionsRef.current[orbitIdx];
@@ -117,7 +122,7 @@ export function CameraRig({
       isTransitioningRef.current = false;
       controls.enabled = true;
     };
-    const duration = arrival ? 2.15 : selectedId
+    const duration = arrival ? 2.15 : (selectedId || coreFocused)
       ? variation.cameraFocusDuration
       : variation.cameraResetDuration;
     const tl = gsap.timeline({
@@ -141,6 +146,7 @@ export function CameraRig({
     variation.enableCinematicIntro,
     metrics.orbitalScale,
     selectedId,
+    coreFocused,
     resetCounter,
     metrics.cameraPosition,
     metrics.focusScreenOffsetX,
@@ -162,7 +168,7 @@ export function CameraRig({
     const dt = Math.min(delta, 0.05);
     const lerpRate = reducedMotion ? 1 : 1 - Math.exp(-dt * 4.2);
 
-    if (reducedMotion || selectedId !== null || isTransitioningRef.current) {
+    if (reducedMotion || selectedId !== null || coreFocused || isTransitioningRef.current) {
       group.rotation.x += (0 - group.rotation.x) * lerpRate;
       group.rotation.y += (0 - group.rotation.y) * lerpRate;
       PARALLAX_OFFSET.set(0, 0, 0);

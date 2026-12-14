@@ -46,8 +46,18 @@ export default async function ProjectPage({
   const nextStudy =
     FLAGSHIP_CASE_STUDIES[(currentIdx + 1) % FLAGSHIP_CASE_STUDIES.length];
 
+  const environmentBySlug = {
+    "devsim-ai": "devsim",
+    "studentops-ai": "studentops",
+    "petronarm-ai": "petronarm",
+  } as const;
+
   return (
-    <DestinationShell sectionLabel={`Work / ${study.index}`}>
+    <DestinationShell
+      sectionLabel={`Work / ${study.index}`}
+      environment={environmentBySlug[study.slug]}
+      companionContext={study.slug}
+    >
       <ProjectEditorialBody
         study={study}
         nextStudy={{ slug: nextStudy.slug, name: nextStudy.name }}
