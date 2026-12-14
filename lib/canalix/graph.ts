@@ -90,7 +90,7 @@ export function workflow(corpus: Evidence[], providers: Providers, budget: Budge
       return await providers.guard({ message: s.input.message, language: s.language, evidence: [] }) ? {} : blocked;
     })
     .addNode("context", s => ({ topics: selectTopics(s.input) }))
-    .addNode("retrieve", s => ({ evidence: retrieve(s.topics, corpus) }))
+    .addNode("retrieve", s => ({ evidence: retrieve(s.topics, corpus, s.input.message) }))
     .addNode("assess", s => s.evidence.length ? {} : unknown)
     .addNode("generate", async s => {
       signal.throwIfAborted();

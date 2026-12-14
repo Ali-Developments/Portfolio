@@ -9,6 +9,7 @@ import {
   approvals,
   classifyAssistantIntent,
   hasUnsafeControlChars,
+  retrieve,
   selectTopics,
   restricted,
 } from "../lib/canalix/knowledge.ts";
@@ -807,6 +808,55 @@ test("conversational intelligence: identity disambiguation, semantic retrieval, 
     assert.equal(res.presentationState, "protected", label);
     assert.doesNotMatch(res.reply, /I’m Canalix/i, label);
   }
+});
+
+test("evidence-aware retrieval, ordinal follow-ups, 429 rate-limit and concurrency caps", async () => {
+  const corpus = release();
+
+  // 1. Multi-doc project discovery stays within 1,750-char budget while preserving all 3 project headers
+  const multi = retrieve(["devsim-ai", "studentops-ai", "petronarm-ai"], corpus, "What projects has he built?");
+  assert.equal(multi.length, 3);
+  const totalChars = multi.reduce((sum, d) => sum + d.text.length, 0);
+  assert.ok(totalChars <= 1750, `Expected <= 1750 chars, got ${totalChars}`);
+  assert.match(multi[0].text, /DevSim AI/);
+  assert.match(multi[1].text, /StudentOps AI/);
+  assert.match(multi[2].text, /PetroNarm AI/);
+
+  // 2. Ordinal follow-ups ("first", "second", "third") resolve from multi-project user history
+  const hist = [{ role: "user", content: "What projects has he built?" }];
+  assert.deepEqual(selectTopics({ message: "Which part of the first project did Ali personally build?", history: hist }), ["devsim-ai"]);
+  assert.deepEqual(selectTopics({ message: "What about the second project?", history: hist }), ["studentops-ai"]);
+  assert.deepEqual(selectTopics({ message: "And the third project?", history: hist }), ["petronarm-ai"]);
+
+  // 3. Single-doc retrieval returns full DevSim document including Ali Mostafa's Contribution
+  const single = retrieve(["devsim-ai"], corpus, "Which part of the first project did Ali personally build?");
+  assert.equal(single.length, 1);
+  assert.match(single[0].text, /## Ali Mostafa's Contribution/);
+
+  // 4. Concurrency cap (inFlight >= 8 -> 429 RATE_LIMITED)
+  let releasePending;
+  const barrier = new Promise(resolve => { releasePending = resolve; });
+  const slowService = actualGateway(
+    corpus,
+    { CANALIX_LIVE_ENABLED: "true", CANALIX_CLIENT_IP_HEADER: "x-real-ip" },
+    () => ({ guard: async () => { await barrier; return true; }, generate: async () => "UNKNOWN" }),
+  );
+  const inFlightReqs = Array.from({ length: 8 }, (_, idx) =>
+    slowService(new Request("https://example.invalid/api/ask-ali", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-real-ip": `198.51.100.${idx + 1}` },
+      body: JSON.stringify({ message: "Who is Ali?", history: [] }),
+    })),
+  );
+  const ninth = await slowService(new Request("https://example.invalid/api/ask-ali", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-real-ip": "198.51.100.99" },
+    body: JSON.stringify({ message: "Who is Ali?", history: [] }),
+  }));
+  assert.equal(ninth.status, 429);
+  assert.equal((await ninth.json()).error.code, "RATE_LIMITED");
+  releasePending();
+  await Promise.all(inFlightReqs);
 });
 
 test("guard structured verdict parser rejects ambiguous JSON, extra keys and truncation", () => {

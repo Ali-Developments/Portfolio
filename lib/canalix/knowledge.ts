@@ -120,12 +120,19 @@ export function selectTopics(input: AskAliRequest) {
   const direct = matches(input.message);
   const context = input.contextId === "about-me" ? "profile"
     : input.contextId === "technical-expertise" ? "expertise" : input.contextId;
+  const previousList = input.history.filter(turn => turn.role === "user").reverse()
+    .map(turn => matches(turn.content))
+    .find(list => list.length > 0) ?? [];
+  const normMessage = normalizeIntentText(input.message);
+  if (previousList.length > 1) {
+    if (/\b(?:first|1st)\b|الاول/i.test(normMessage)) return [previousList[0]];
+    if (/\b(?:second|2nd)\b|الثاني|التاني/i.test(normMessage)) return [previousList[1]];
+    if (/\b(?:third|3rd|last)\b|الثالث|التالت|الاخير/i.test(normMessage)) return [previousList[previousList.length - 1]];
+  }
   const projects = direct.filter(t => t.endsWith("-ai"));
   if (projects.length) return projects;
-  const previous = input.history.filter(turn => turn.role === "user").reverse()
-    .flatMap(turn => matches(turn.content))[0];
-  const normMessage = normalizeIntentText(input.message);
-  const follow = /\b(?:it|that|this|they|them|more|details|explain|how|why|compare|difference)\b|his role|contribut|project|team|stack|tech|دوره|دور علي|مشروع|ساهم|الفريق|فيه|فيها|عمل ايه|اكتر|تفاصيل|ازاي|الفرق|تقنيات/i.test(normMessage);
+  const previous = previousList[0];
+  const follow = /\b(?:it|that|this|they|them|more|details|explain|how|why|compare|difference)\b|his role|contribut|project|team|stack|tech|personally|دوره|دور علي|مشروع|ساهم|الفريق|فيه|فيها|عمل ايه|اكتر|تفاصيل|ازاي|الفرق|تقنيات/i.test(normMessage);
   const hint = previous || context;
   if (follow && hint && hint !== "home") return [...new Set([...direct, hint])];
   if (direct.length) return direct;
@@ -135,6 +142,74 @@ export function selectTopics(input: AskAliRequest) {
   return direct;
 }
 
-export function retrieve(ids: string[], corpus: Evidence[]) {
-  return ids.flatMap(id => corpus.filter(doc => doc.topic === id)).slice(0, 3);
+const SECTION_INTENT_RULES: Array<[RegExp, RegExp]> = [
+  [/role|contribut|build|built|personally|did ali|عمل|ساهم|دور|بنى/i, /contribution|experience|role/i],
+  [/team|who|collaborat|alone|فريق|مع مين/i, /attribution|team/i],
+  [/architect|stack|tech|how|langgraph|react|نظام|معماري|تقنيات/i, /architecture|overview|expertise|stack/i],
+  [/limit|safe|deploy|live|status|disclaimer|حدود|نشر/i, /boundaries|limitations|scope/i],
+  [/project|overview|what|summary|compare|مشاريع|ايه|ملخص/i, /overview|attribution|limitations|boundaries/i],
+];
+
+function scoreSection(heading: string, body: string, normQuery: string): number {
+  let score = 1;
+  if (/^##\s+overview\b/i.test(heading)) score += 3;
+  if (/attribution|limitations|boundaries/i.test(heading)) score += 2;
+  for (const [qPattern, hPattern] of SECTION_INTENT_RULES) {
+    if (qPattern.test(normQuery) && hPattern.test(heading)) score += 6;
+  }
+  const tokens = normQuery.split(/\s+/).filter(t => t.length >= 3);
+  const hay = normalizeIntentText(heading + " " + body);
+  for (const token of tokens) {
+    if (hay.includes(token)) score += 1;
+  }
+  return score;
+}
+
+function selectDocPassages(doc: Evidence, normQuery: string, maxChars: number): Evidence {
+  if (doc.text.length <= maxChars) return doc;
+  const parts = doc.text.split(/\n(?=## )/);
+  const header = parts[0] ?? "";
+  const sections = parts.slice(1).map((raw, idx) => {
+    const heading = raw.split("\n", 1)[0] ?? "";
+    return { idx, raw, score: scoreSection(heading, raw, normQuery) };
+  });
+  sections.sort((a, b) => b.score - a.score || a.idx - b.idx);
+
+  let used = header.length;
+  const chosen: Array<{ idx: number; raw: string }> = [];
+  for (const sec of sections) {
+    if (used + sec.raw.length + 2 <= maxChars) {
+      chosen.push({ idx: sec.idx, raw: sec.raw });
+      used += sec.raw.length + 2;
+    }
+  }
+  if (!chosen.length && sections[0]) {
+    const remaining = Math.max(120, maxChars - header.length - 2);
+    const lines = sections[0].raw.split("\n");
+    let snippet = "";
+    for (const line of lines) {
+      if (snippet.length + line.length + 1 > remaining) break;
+      snippet += (snippet ? "\n" : "") + line;
+    }
+    if (snippet) chosen.push({ idx: sections[0].idx, raw: snippet });
+  }
+  chosen.sort((a, b) => a.idx - b.idx);
+  const text = [header, ...chosen.map(c => c.raw)].filter(Boolean).join("\n\n").slice(0, maxChars).trim();
+  return { topic: doc.topic, text };
+}
+
+export function retrieve(
+  ids: string[],
+  corpus: Evidence[],
+  query = "",
+  maxTotalChars = 1750,
+): Evidence[] {
+  const docs = ids.flatMap(id => corpus.filter(doc => doc.topic === id)).slice(0, 3);
+  if (!docs.length) return [];
+  if (docs.length === 1 && docs[0].text.length <= 2200) return docs;
+  const totalLen = docs.reduce((sum, d) => sum + d.text.length, 0);
+  if (totalLen <= maxTotalChars) return docs;
+  const normQuery = normalizeIntentText(query);
+  const perDocBudget = Math.max(360, Math.floor(maxTotalChars / docs.length));
+  return docs.map(doc => selectDocPassages(doc, normQuery, perDocBudget));
 }
