@@ -28,3 +28,4 @@
 - Present Ali as an early-career AI Engineer who builds verifiable intelligent systems, not merely a student or chatbot prompt wrapper.
 - Maintain honest engineering discipline: separate individual contributions from team achievements; clearly qualify historical experiments, MVP prototypes, and research concepts.
 - Never publish personal phone numbers or unapproved private branding exercises in public pages or committed repository files.
+

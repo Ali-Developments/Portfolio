@@ -52,3 +52,4 @@ All checks executed against the live Next.js production server (`npm run start -
 - **PetroNarm AI Visuals:** No web dashboard UI exists yet in `PW-ADAPT` Architecture-v1; represented honestly via an interactive hexagonal architecture SVG blueprint.
 - **Unused Downloaded Assets:** Three extra screenshots in `public/images/projects/` (`devsim/agent-chat.png`, `studentops/01-landing-page.png`, `studentops/06-tasks-deliverables.png`) can be pruned or incorporated during Codex review.
 - **Throttled / Hardware Benchmarks:** 4× CPU-throttled production benchmarks for the new Hybrid Hero (with 5 active `SignalStreams` arcs) and physical mobile tests remain recommended for Codex QA.
+

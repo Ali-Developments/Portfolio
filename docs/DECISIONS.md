@@ -63,3 +63,10 @@
 - **Decision:** Register `devsim-portfolio`, `studentops-ai-portfolio`, and `ali-personal-branding` under `.agents/skills/<name>/SKILL.md` for local Antigravity discovery while ignoring all three directories and root source markdown files in `.gitignore`.
 - **Reason:** Enables workspace-scoped skill discovery without committing private personal branding records or internal project reports to Git.
 - **Approval Status:** Implemented and verified via `npx skills list` and `git status`.
+
+## DEC-011: Orbital-Only Single-Screen Homepage & Concise Editorial Destinations
+- **Decision:** Remove all conventional scrolling sections below the hero on `/` so the Hybrid 3D Orbital System IS the portfolio interface, routing every orbital node directly to a dedicated page (`/work/devsim-ai`, `/work/studentops-ai`, `/work/petronarm-ai`, `/about`, `/expertise`, `/contact`) with a unified `← Back to Orbit` `DestinationShell` and unobtrusive `Index` popover. Simplify project pages to concise editorial presentations with one large, lightly framed clickable demo thumbnail (single play control, zero galleries/diagrams/tables).
+- **Reason:** Aligns the information architecture with the core creative thesis (*Intelligence in Motion — Everything is Connected*) so the site feels like an immersive interactive digital experience rather than technical documentation or a template scrolling portfolio.
+- **Alternatives Considered:** Keeping scrolling sections beneath the orbital hero and full technical documentation case studies (preserved in earlier commit `ccb82bd`).
+- **Trade-offs:** Deep technical breakdowns remain in GitHub READMEs and workspace skills rather than dominating the public portfolio pages; mobile viewports retain a compact 3×2 touch link strip and `Index` popover for effortless discoverability.
+- **Approval Status:** Implemented per user Creative Direction Revision (awaiting final visual approval before Codex review).

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   DESTINATION_BY_ID,
@@ -15,19 +16,17 @@ import { PROFILE_IDENTITY } from "@/config/portfolio-data";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useViewportTier } from "@/hooks/useViewportTier";
 import { OrbitalCanvas } from "@/components/orbital/OrbitalCanvas";
+import { DestinationIndexMenu } from "@/components/portfolio/DestinationShell";
 
 const INTRO_SESSION_KEY = "ali_portfolio_orbital_intro_played";
 
-const DESTINATION_TARGETS: Record<
-  DestinationId,
-  { type: "route"; path: string } | { type: "section"; hash: string }
-> = {
-  "devsim-ai": { type: "route", path: "/work/devsim-ai" },
-  "studentops-ai": { type: "route", path: "/work/studentops-ai" },
-  "petronarm-ai": { type: "route", path: "/work/petronarm-ai" },
-  "about-me": { type: "section", hash: "#about" },
-  "technical-expertise": { type: "section", hash: "#expertise" },
-  contact: { type: "section", hash: "#contact" },
+const DESTINATION_ROUTES: Record<DestinationId, string> = {
+  "devsim-ai": "/work/devsim-ai",
+  "studentops-ai": "/work/studentops-ai",
+  "petronarm-ai": "/work/petronarm-ai",
+  "about-me": "/about",
+  "technical-expertise": "/expertise",
+  contact: "/contact",
 };
 
 export function ProductionOrbitalHero() {
@@ -37,12 +36,14 @@ export function ProductionOrbitalHero() {
 
   const [hoveredId, setHoveredId] = useState<DestinationId | null>(null);
   const [selectedId, setSelectedId] = useState<DestinationId | null>(null);
+  const [isTransitioningOut, setIsTransitioningOut] = useState(false);
   const [shortcutsEnabled, setShortcutsEnabled] = useState(true);
   const [resetCounter, setResetCounter] = useState(0);
   const [cinematicTrigger, setCinematicTrigger] = useState(0);
   const [playIntroThisSession, setPlayIntroThisSession] = useState(false);
 
   const navTimerRef = useRef<number | null>(null);
+  const fadeTimerRef = useRef<number | null>(null);
 
   // Play Variation C's cinematic formation intro once per browsing session
   useEffect(() => {
@@ -54,13 +55,19 @@ export function ProductionOrbitalHero() {
         setCinematicTrigger(1);
       }
     } catch {
-      // sessionStorage may be blocked in restricted browsing modes
       if (!systemReducedMotion) {
         setPlayIntroThisSession(true);
         setCinematicTrigger(1);
       }
     }
   }, [systemReducedMotion]);
+
+  // Prefetch all 6 orbital destination routes for instant arrival after camera sweep
+  useEffect(() => {
+    Object.values(DESTINATION_ROUTES).forEach((route) => {
+      router.prefetch(route);
+    });
+  }, [router]);
 
   const activeVariation = useMemo(() => {
     if (playIntroThisSession) {
@@ -73,49 +80,53 @@ export function ProductionOrbitalHero() {
     };
   }, [playIntroThisSession]);
 
-  const clearPendingNav = useCallback(() => {
+  const clearPendingTimers = useCallback(() => {
     if (navTimerRef.current !== null) {
       window.clearTimeout(navTimerRef.current);
       navTimerRef.current = null;
     }
+    if (fadeTimerRef.current !== null) {
+      window.clearTimeout(fadeTimerRef.current);
+      fadeTimerRef.current = null;
+    }
   }, []);
 
   useEffect(() => {
-    return () => clearPendingNav();
-  }, [clearPendingNav]);
+    return () => clearPendingTimers();
+  }, [clearPendingTimers]);
 
   const handleReset = useCallback(() => {
-    clearPendingNav();
+    clearPendingTimers();
     setSelectedId(null);
     setHoveredId(null);
+    setIsTransitioningOut(false);
     setResetCounter((c) => c + 1);
-  }, [clearPendingNav]);
+  }, [clearPendingTimers]);
 
   const handleSelectDestination = useCallback(
     (id: DestinationId) => {
-      clearPendingNav();
+      clearPendingTimers();
       setSelectedId(id);
       setHoveredId(null);
 
-      const target = DESTINATION_TARGETS[id];
-      const delayMs = systemReducedMotion ? 40 : 680;
+      const targetPath = DESTINATION_ROUTES[id];
+      if (systemReducedMotion) {
+        router.push(targetPath);
+        return;
+      }
+
+      // Let camera glide smoothly into the selected orbital node before veiled handoff
+      fadeTimerRef.current = window.setTimeout(() => {
+        fadeTimerRef.current = null;
+        setIsTransitioningOut(true);
+      }, 480);
 
       navTimerRef.current = window.setTimeout(() => {
         navTimerRef.current = null;
-        if (target.type === "route") {
-          router.push(target.path);
-        } else {
-          const section = document.querySelector(target.hash);
-          section?.scrollIntoView({
-            behavior: systemReducedMotion ? "auto" : "smooth",
-            block: "start",
-          });
-          setSelectedId(null);
-          setResetCounter((c) => c + 1);
-        }
-      }, delayMs);
+        router.push(targetPath);
+      }, 760);
     },
-    [clearPendingNav, router, systemReducedMotion],
+    [clearPendingTimers, router, systemReducedMotion],
   );
 
   // Single-key shortcuts (opt-out toggle provided for WCAG 2.1.4 compliance)
@@ -161,18 +172,20 @@ export function ProductionOrbitalHero() {
     };
   }, []);
 
+  const focusedName = selectedId
+    ? DESTINATION_BY_ID[selectedId].name
+    : hoveredId
+      ? DESTINATION_BY_ID[hoveredId].name
+      : null;
+
   const liveStatus = selectedId
-    ? `Navigating to ${DESTINATION_BY_ID[selectedId].name}.`
-    : "Interactive orbital portfolio hero ready.";
+    ? `Entering ${DESTINATION_BY_ID[selectedId].name}.`
+    : "Interactive orbital portfolio ready. Select a node or open Index.";
 
   return (
-    <section
-      id="top"
-      className="hero-stage"
-      aria-label="Interactive orbital hero navigation"
-    >
-      <a className="skip-link" href="#work">
-        Skip to selected work
+    <main className="orbital-home-stage" aria-label="Ali Mostafa Orbital Portfolio">
+      <a className="skip-link" href="#orbital-a11y-fallback">
+        Skip to accessible destination links
       </a>
       <button
         type="button"
@@ -189,6 +202,7 @@ export function ProductionOrbitalHero() {
         {liveStatus}
       </p>
 
+      {/* Full-viewport Hybrid Orbital System */}
       <OrbitalCanvas
         metrics={metrics}
         variation={activeVariation}
@@ -202,63 +216,82 @@ export function ProductionOrbitalHero() {
         onReset={handleReset}
       />
 
-      {selectedId && (
-        <div className="hero-transition-banner" role="status">
-          Focusing {DESTINATION_BY_ID[selectedId].name}…
-        </div>
-      )}
-
-      <div className="hero-overlay-bottom">
-        <div className="hero-copy-block">
-          <p className="hero-kicker">
-            {PROFILE_IDENTITY.role} / {PROFILE_IDENTITY.specialization}
+      {/* Minimal integrated top identity + unobtrusive Index & Resume */}
+      <header className="orbital-home-header">
+        <div className="orbital-identity">
+          <h1 className="orbital-identity-name">{PROFILE_IDENTITY.name}</h1>
+          <p className="orbital-identity-role">
+            {PROFILE_IDENTITY.role} — {PROFILE_IDENTITY.specialization}
           </p>
-          <h1 className="hero-title">{PROFILE_IDENTITY.heroStatement}</h1>
-          <p className="hero-sub">{PROFILE_IDENTITY.concept}</p>
         </div>
 
-        <nav
-          className="hero-orbital-nav"
-          aria-label="Orbital destinations"
-        >
-          {DESTINATIONS.map((dest) => {
-            const isSelected = selectedId === dest.id;
-            const isHovered = hoveredId === dest.id;
-            return (
-              <button
-                key={dest.id}
-                type="button"
-                className="dest-nav-btn"
-                aria-current={isSelected ? "page" : undefined}
-                data-hovered={isHovered ? "true" : undefined}
-                onMouseEnter={() => setHoveredId(dest.id)}
-                onMouseLeave={() => setHoveredId(null)}
-                onFocus={() => setHoveredId(dest.id)}
-                onBlur={() => setHoveredId(null)}
-                onClick={() => handleSelectDestination(dest.id)}
-              >
-                <span className="dest-nav-dot" aria-hidden="true" />
-                <span>{dest.shortName}</span>
-              </button>
-            );
-          })}
-        </nav>
+        <div className="orbital-home-controls">
+          <Link href="/resume" className="minimal-control-btn">
+            Resume
+          </Link>
+          <DestinationIndexMenu
+            variant="orbital"
+            onSelectOrbit={handleSelectDestination}
+          />
+        </div>
+      </header>
 
-        <div className="hero-right-actions">
+      {/* Minimal integrated bottom caption & keyboard-accessible destination strip */}
+      <footer className="orbital-home-footer">
+        <div className="orbital-caption">
+          <p className="orbital-concept">{PROFILE_IDENTITY.concept}</p>
+          <p className="orbital-cue">
+            {focusedName
+              ? `Focusing ${focusedName}`
+              : "Drag to orbit, select a node to enter, or press 1–6"}
+          </p>
+        </div>
+
+        <div className="orbital-footer-right">
           <button
             type="button"
-            className="hud-pill-btn"
+            className="minimal-control-btn"
             onClick={handleReset}
             aria-label="Reset orbital view"
           >
             Reset view
           </button>
-          <a href="#work" className="hero-scroll-link">
-            <span>Selected work</span>
-            <span aria-hidden="true">↓</span>
-          </a>
         </div>
-      </div>
-    </section>
+      </footer>
+
+      {/* Screen-reader & keyboard-accessible direct route links (also visible compactly on narrow touch viewports) */}
+      <nav
+        id="orbital-a11y-fallback"
+        className="orbital-touch-rail"
+        aria-label="Direct portfolio destinations"
+      >
+        {DESTINATIONS.map((dest) => (
+          <Link
+            key={dest.id}
+            href={DESTINATION_ROUTES[dest.id]}
+            className="orbital-touch-link"
+            onMouseEnter={() => setHoveredId(dest.id)}
+            onMouseLeave={() => setHoveredId(null)}
+            onFocus={() => setHoveredId(dest.id)}
+            onBlur={() => setHoveredId(null)}
+            onClick={(e) => {
+              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                e.preventDefault();
+                handleSelectDestination(dest.id);
+              }
+            }}
+          >
+            {dest.shortName}
+          </Link>
+        ))}
+      </nav>
+
+      {/* Seamless obsidian transition veil into destination route */}
+      <div
+        className="orbital-route-veil"
+        data-active={isTransitioningOut ? "true" : "false"}
+        aria-hidden="true"
+      />
+    </main>
   );
 }

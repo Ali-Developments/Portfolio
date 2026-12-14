@@ -1,33 +1,24 @@
-# Asset Manifest — Phase 2 Portfolio
+# Asset Manifest — Phase 2 Revised Portfolio
 
-All portfolio imagery consists exclusively of genuine application screenshots, official product demo frames, or programmatic SVG architectural diagrams. Zero AI-generated fake application mockups were created.
+All public portfolio imagery consists exclusively of the two genuine official clickable project demo thumbnails. Unreferenced gallery screenshots from the earlier technical-documentation checkpoint remain preserved in Git history (`ccb82bd`) and were pruned from `public/` to keep the active portfolio lean.
 
-## 1. Local Image Assets (`public/images/projects/`)
+## 1. Active Local Image Assets (`public/images/projects/`)
 
-| Local Path | Project | Origin / Provenance | Usage | Privacy Review |
-| :--- | :--- | :--- | :--- | :--- |
-| `public/images/projects/devsim/demo-thumbnail.jpg` | DevSim AI | Authorized thumbnail frame retrieved directly from official Google Drive demo (`12GMMNre1SPadZqyz4x2iAThTlSGAyhfJ`, HTTP 200) | Mandatory clickable demo thumbnail (`/` & `/work/devsim-ai`) | Verified clean (product landing screen only) |
-| `public/images/projects/devsim/task-details.png` | DevSim AI | `Ali-Developments/DevSim-AI` (`main`, `docs/screenshots/task-details.png`) | DevSim AI case study gallery | Verified clean (open-source TinyDB scenario) |
-| `public/images/projects/devsim/voice-meeting.png` | DevSim AI | `Ali-Developments/DevSim-AI` (`main`, `docs/screenshots/voice-meeting.png`) | DevSim AI case study gallery | Verified clean (synthetic room ID, no credentials) |
-| `public/images/projects/devsim/review-pipeline.png` | DevSim AI | `Ali-Developments/DevSim-AI` (`main`, `docs/screenshots/review-pipeline.png`) | DevSim AI case study gallery | Verified clean (TinyDB review attempt) |
-| `public/images/projects/devsim/developer-performance.png` | DevSim AI | `Ali-Developments/DevSim-AI` (`main`, `docs/screenshots/developer-performance.png`) | DevSim AI case study gallery | Verified clean (evaluation rubric telemetry) |
-| `public/images/projects/studentops/demo-thumbnail.png` | StudentOps AI | `ZiadMD/StudentOps-AI-AWS` (PR #98 `feat/rbac-consistency-and-readme`, `docs/assets/demo-thumbnail.png`) | Mandatory clickable demo thumbnail (`/` & `/work/studentops-ai`) | Verified clean (clean assistant prompt screen) |
-| `public/images/projects/studentops/02-dashboard.png` | StudentOps AI | `ZiadMD/StudentOps-AI-AWS` (`feat/rbac-consistency-and-readme`, `docs/assets/02-dashboard.png`) | StudentOps AI case study gallery | Verified clean (demo workspace data) |
-| `public/images/projects/studentops/03-operations-assistant.png` | StudentOps AI | `ZiadMD/StudentOps-AI-AWS` (`feat/rbac-consistency-and-readme`, `docs/assets/03-operations-assistant.png`) | StudentOps AI case study gallery | Verified synthetic placeholder phone `+201055551234` & demo attendee |
-| `public/images/projects/studentops/04-hitl-confirmation.png` | StudentOps AI | `ZiadMD/StudentOps-AI-AWS` (`feat/rbac-consistency-and-readme`, `docs/assets/04-hitl-confirmation.png`) | StudentOps AI case study gallery | Verified synthetic placeholder phone `+201055551234` & demo payload |
-| `public/images/projects/studentops/05-evaluations-scoreboard.png` | StudentOps AI | `ZiadMD/StudentOps-AI-AWS` (`feat/rbac-consistency-and-readme`, `docs/assets/05-evaluations-scoreboard.png`) | StudentOps AI case study gallery | Verified clean (demo scoreboard) |
-| `public/images/projects/studentops/07-executive-reports.png` | StudentOps AI | `ZiadMD/StudentOps-AI-AWS` (`feat/rbac-consistency-and-readme`, `docs/assets/07-executive-reports.png`) | StudentOps AI case study gallery | Verified clean (demo reports) |
-
-*(Only referenced genuine images are retained in `public/images/projects/`; unused extra screenshots were removed before commit.)*
-
-## 2. Official Video Demo Links Verification
-
-| Project | URL | Anonymous HTTP Check | Status |
+| Local Path | Project | Origin / Provenance | Usage |
 | :--- | :--- | :--- | :--- |
-| **DevSim AI** | `https://drive.google.com/file/d/12GMMNre1SPadZqyz4x2iAThTlSGAyhfJ/view?usp=sharing` | HTTP 200; document title resolved publicly (`WhatsApp Video 2026-12-10 at 9.41.39 PM.mp4 - Google Drive`); Drive thumbnail endpoint returned HTTP 200 image/jpeg (`99,534 bytes`) anonymously. | **Publicly reachable** (verify incognito playback in a real browser if Drive quota limits ever apply) |
-| **StudentOps AI** | `https://drive.google.com/file/d/1NhXFKyRaMPGO0wUmUAmx6WtUJDjVK5E4/view?usp=sharing` | HTTP 200; document title resolved publicly (`StudentOps_AI_LinkedIn_Final.mp4 - Google Drive`). | **Publicly reachable** (verify incognito playback if Drive sharing changes) |
+| `public/images/projects/devsim/demo-thumbnail.jpg` | DevSim AI | Authorized frame retrieved from official Google Drive demo (`12GMMNre1SPadZqyz4x2iAThTlSGAyhfJ`, HTTP 200) | Full-image clickable demo link on `/work/devsim-ai` (light vignette, single centered play control) |
+| `public/images/projects/studentops/demo-thumbnail.png` | StudentOps AI | Official `docs/assets/demo-thumbnail.png` from `ZiadMD/StudentOps-AI-AWS` (PR #98 `feat/rbac-consistency-and-readme`) | Full-image clickable demo link on `/work/studentops-ai` (light vignette, single centered play control) |
+
+*(PetroNarm AI / PW-ADAPT has no web UI screenshots yet; presented cleanly as concise editorial prose with zero fabricated mockups.)*
+
+## 2. Official Video Demo Links
+
+| Project | URL | Verified Status |
+| :--- | :--- | :--- |
+| **DevSim AI** | `https://drive.google.com/file/d/12GMMNre1SPadZqyz4x2iAThTlSGAyhfJ/view?usp=sharing` | HTTP 200 anonymously (`WhatsApp Video 2026-12-10 at 9.41.39 PM.mp4 - Google Drive`) |
+| **StudentOps AI** | `https://drive.google.com/file/d/1NhXFKyRaMPGO0wUmUAmx6WtUJDjVK5E4/view?usp=sharing` | HTTP 200 anonymously (`StudentOps_AI_LinkedIn_Final.mp4 - Google Drive`) |
 
 ## 3. Private & Excluded Assets (Never Committed)
 
-- `Ali_Mostafa_CV.pdf` — withheld from `public/` and `.gitignore`-excluded because it contains a personal phone number. Replaced publicly by privacy-safe `/resume` with clean `@media print` Save-as-PDF support until user approves raw PDF publication.
-- `.agents/skills/devsim-portfolio/`, `.agents/skills/studentops-ai-portfolio/`, `.agents/skills/ali-personal-branding/`, root loose skill files (`DevSim AI_SKILL.md`, `StudentOps_AI_SKILL.md`, `SKILL.md`), `Qoder_Portfolio_Starter_Kit/`, `repos.json` — all excluded in `.gitignore`.
+- `Ali_Mostafa_CV.pdf` — withheld from `public/` and `.gitignore`-excluded (contains personal phone number); replaced by privacy-safe `/resume` with `@media print` Save-as-PDF.
+- `.agents/skills/{devsim-portfolio,studentops-ai-portfolio,ali-personal-branding}/`, root loose skill files (`DevSim AI_SKILL.md`, `StudentOps_AI_SKILL.md`, `SKILL.md`), `Qoder_Portfolio_Starter_Kit/`, `repos.json` — excluded in `.gitignore`.

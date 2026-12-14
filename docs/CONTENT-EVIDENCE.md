@@ -22,3 +22,4 @@ Every public claim in the portfolio is grounded in a verified source: `Ali_Mosta
 | Training & Coursework (LangChain Academy, Hugging Face, NVIDIA DLI, AWS Academy, NTI, Udacity, Huawei, HarvardX) | `Ali_Mostafa_CV.pdf` | Explicitly labeled as training/coursework (AWS Academy distinguished from vendor SAA-C03 certification exam). |
 | Research & Experiments (PDCO concept, Arabic Handwritten Letter CNN, PSO + Random Forest on Iris) | `ali-personal-branding` skill | Explicitly scoped to research concept / controlled dataset splits with caveats. |
 | Contact & Privacy | `Ali_Mostafa_CV.pdf` | Email, GitHub, LinkedIn, Mostaql, Cairo published; personal phone number withheld by default; raw PDF withheld from `public/` pending publication approval. |
+
