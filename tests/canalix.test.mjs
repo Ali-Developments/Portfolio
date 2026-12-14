@@ -1057,3 +1057,112 @@ test("end-to-end multilingual guarded matrix and privacy-safe metadata diagnosti
     assert.ok(!joined.includes(forbidden), `Telemetry leaked: ${forbidden}`);
   }
 });
+
+test("colloquial Egyptian Arabic qulidev duration query resolves experience and passes input policy", async t => {
+  const corpus = release();
+  const query = "على اعد اد ايه في qulidev";
+  const guardBodies = [];
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    const body = JSON.parse(init.body);
+    if (body.model === "openai/gpt-oss-20b" || body.model === "openai/gpt-oss-safeguard-20b") {
+      guardBodies.push(body);
+      return Response.json({
+        choices: [{ finish_reason: "stop", message: { content: '{"verdict":"ALLOW"}' } }],
+        usage: { prompt_tokens: 390, completion_tokens: 60 },
+      });
+    }
+    const q = JSON.parse(body.messages[1].content);
+    assert.ok(q.evidence.some(e => e.topic === "experience"), "Expected experience evidence for qulidev query");
+    return completion(JSON.stringify({
+      reply: "علي قضى 8 شهور في تدريب Qualidev من يوليو 2024 إلى فبراير 2025.",
+      sources: ["experience"],
+    }));
+  });
+
+  const service = gateway(corpus, {
+    CANALIX_PRIMARY_PROVIDER: "groq",
+    GROQ_API_KEY: "synthetic",
+    GROQ_MODEL: "qwen/qwen3.8-27b",
+    GUARD_API_KEY: "synthetic",
+    GUARD_BASE_URL: "https://api.groq.com/openai/v1",
+    GUARD_MODEL: "openai/gpt-oss-safeguard-20b",
+    GUARD_INPUT_MODEL: "openai/gpt-oss-20b",
+    GUARD_INPUT_REASONING_EFFORT: "low",
+    CANALIX_CLIENT_IP_HEADER: "x-real-ip",
+  });
+
+  const res = await service(new Request("https://example.invalid/api/ask-ali", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-real-ip": "198.51.100.210" },
+    body: JSON.stringify({ message: query, history: [] }),
+  }));
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.presentationState, "responding");
+  assert.equal(data.language, "ar");
+  assert.ok(data.sources.includes("experience"));
+  assert.match(guardBodies[0].messages[0].content, /على\/علي/);
+  assert.match(guardBodies[0].messages[0].content, /qulidev/);
+});
+
+test("rate-limited turn resumes after Retry-After with preserved conversation history", async t => {
+  const corpus = release();
+  let calls = 0;
+  let capturedTopics = [];
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    calls += 1;
+    const body = JSON.parse(init.body);
+    if (body.model === "openai/gpt-oss-safeguard-20b") {
+      if (calls === 2 || calls === 3) {
+        return new Response(JSON.stringify({ error: { message: "Rate limit reached" } }), {
+          status: 429,
+          headers: { "retry-after": "1" },
+        });
+      }
+      return Response.json({
+        choices: [{ finish_reason: "stop", message: { content: '{"verdict":"ALLOW"}' } }],
+        usage: { prompt_tokens: 380, completion_tokens: 55 },
+      });
+    }
+    const q = JSON.parse(body.messages[1].content);
+    capturedTopics = q.evidence.map(e => e.topic);
+    return completion(JSON.stringify({
+      reply: "علي عمل mini-demos وMicrosoft Learn labs في تدريب Qualidev.",
+      sources: ["experience"],
+    }));
+  });
+
+  const service = gateway(corpus, {
+    CANALIX_PRIMARY_PROVIDER: "groq",
+    GROQ_API_KEY: "synthetic",
+    GROQ_MODEL: "qwen/qwen3.8-27b",
+    GUARD_API_KEY: "synthetic",
+    GUARD_BASE_URL: "https://api.groq.com/openai/v1",
+    GUARD_MODEL: "openai/gpt-oss-safeguard-20b",
+    CANALIX_CLIENT_IP_HEADER: "x-real-ip",
+  });
+
+  const history = [
+    { role: "user", content: "على اعد اد ايه في qulidev" },
+    { role: "assistant", content: "علي قضى 8 شهور في تدريب Qualidev من يوليو 2024 إلى فبراير 2025." },
+  ];
+  const makeReq = ip => new Request("https://example.invalid/api/ask-ali", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-real-ip": ip },
+    body: JSON.stringify({ message: "عمل فيها إيه؟", history }),
+  });
+
+  const first = await service(makeReq("198.51.100.211"));
+  assert.equal(first.status, 429);
+  const firstBody = await first.json();
+  assert.equal(firstBody.error.code, "RATE_LIMITED");
+  assert.equal(firstBody.error.retryAfterSeconds, 1);
+
+  await new Promise(resolve => setTimeout(resolve, 1100));
+
+  const resumed = await service(makeReq("198.51.100.212"));
+  assert.equal(resumed.status, 200);
+  const resumedBody = await resumed.json();
+  assert.equal(resumedBody.presentationState, "responding");
+  assert.ok(capturedTopics.includes("experience"), `Expected experience topic resolved from preserved history, got ${capturedTopics}`);
+});
