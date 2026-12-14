@@ -19,12 +19,13 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const study = CASE_STUDY_BY_SLUG[slug as CaseStudySlug];
-  if (!study) {
+  if (!Object.hasOwn(CASE_STUDY_BY_SLUG, slug)) {
     return { title: "Project Not Found" };
   }
   return {
     title: study.name,
     description: study.cardSummary,
+    openGraph: { title: study.name, description: study.cardSummary, type: "website" },
   };
 }
 
@@ -35,7 +36,7 @@ export default async function ProjectPage({
 }) {
   const { slug } = await params;
   const study = CASE_STUDY_BY_SLUG[slug as CaseStudySlug];
-  if (!study) {
+  if (!Object.hasOwn(CASE_STUDY_BY_SLUG, slug)) {
     notFound();
   }
 

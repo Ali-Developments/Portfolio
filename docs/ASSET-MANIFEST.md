@@ -13,7 +13,7 @@ All public portfolio imagery consists exclusively of the two genuine official cl
 
 ## 2. Optimized Native HTML5 Demo Videos (`public/videos/`)
 
-Both project demos were transcoded with FFmpeg 8.1.1 (H.264 High L4.1, standard `yuv420p` TV range, 30 fps, stereo AAC 48 kHz, `+faststart` progressive streaming) and are served via relative URLs inside the strictly lazy-loaded `VideoDemoModal` (zero video bytes requested until the visitor clicks the thumbnail or `Watch Demo`):
+Both project demos were transcoded with FFmpeg 8.1.1 (H.264 High L4.1, standard `yuv420p` TV range, 30 fps, stereo AAC 48 kHz, `+faststart` progressive streaming) and are served via relative URLs inside the strictly lazy-loaded `VideoDemoModal` (zero video bytes requested until the visitor activates the thumbnail):
 
 | Relative Web Path | Project | Original File (Gitignored) | Original Size & Spec | Optimized Size & Spec | Reduction |
 | :--- | :--- | :--- | :--- | :--- | :--- |

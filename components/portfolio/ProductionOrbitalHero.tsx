@@ -20,54 +20,41 @@ import { DestinationIndexMenu } from "@/components/portfolio/DestinationShell";
 
 const INTRO_SESSION_KEY = "ali_portfolio_orbital_intro_played";
 
-const DESTINATION_ROUTES: Record<DestinationId, string> = {
-  "devsim-ai": "/work/devsim-ai",
-  "studentops-ai": "/work/studentops-ai",
-  "petronarm-ai": "/work/petronarm-ai",
-  "about-me": "/about",
-  "technical-expertise": "/expertise",
-  contact: "/contact",
-};
-
 export function ProductionOrbitalHero() {
   const router = useRouter();
   const metrics = useViewportTier();
-  const systemReducedMotion = useReducedMotion();
+  const prefersReduced = useReducedMotion();
+  const [paused, setPaused] = useState(false);
+  const systemReducedMotion = prefersReduced || paused;
 
   const [hoveredId, setHoveredId] = useState<DestinationId | null>(null);
   const [selectedId, setSelectedId] = useState<DestinationId | null>(null);
   const [isTransitioningOut, setIsTransitioningOut] = useState(false);
   const [shortcutsEnabled, setShortcutsEnabled] = useState(true);
   const [resetCounter, setResetCounter] = useState(0);
-  const [cinematicTrigger, setCinematicTrigger] = useState(0);
   const [playIntroThisSession, setPlayIntroThisSession] = useState(false);
 
   const navTimerRef = useRef<number | null>(null);
   const fadeTimerRef = useRef<number | null>(null);
 
+  const introChecked = useRef(false);
+
   // Play Variation C's cinematic formation intro once per browsing session
   useEffect(() => {
-    try {
-      const alreadyPlayed = window.sessionStorage.getItem(INTRO_SESSION_KEY);
-      if (!alreadyPlayed && !systemReducedMotion) {
-        window.sessionStorage.setItem(INTRO_SESSION_KEY, "1");
-        setPlayIntroThisSession(true);
-        setCinematicTrigger(1);
-      }
-    } catch {
-      if (!systemReducedMotion) {
-        setPlayIntroThisSession(true);
-        setCinematicTrigger(1);
-      }
+    if (systemReducedMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setPlayIntroThisSession(false);
+      return;
     }
+    if (introChecked.current) return;
+    introChecked.current = true;
+    try {
+      if (window.sessionStorage.getItem(INTRO_SESSION_KEY)) return;
+      window.sessionStorage.setItem(INTRO_SESSION_KEY, "1");
+    } catch {
+      // Storage may be unavailable. Limit the intro to this mount.
+    }
+    setPlayIntroThisSession(true);
   }, [systemReducedMotion]);
-
-  // Prefetch all 6 orbital destination routes for instant arrival after camera sweep
-  useEffect(() => {
-    Object.values(DESTINATION_ROUTES).forEach((route) => {
-      router.prefetch(route);
-    });
-  }, [router]);
 
   const activeVariation = useMemo(() => {
     if (playIntroThisSession) {
@@ -106,15 +93,17 @@ export function ProductionOrbitalHero() {
   const handleSelectDestination = useCallback(
     (id: DestinationId) => {
       clearPendingTimers();
+      setIsTransitioningOut(false);
       setSelectedId(id);
       setHoveredId(null);
 
-      const targetPath = DESTINATION_ROUTES[id];
+      const targetPath = DESTINATION_BY_ID[id].href;
       if (systemReducedMotion) {
         router.push(targetPath);
         return;
       }
 
+      router.prefetch(targetPath);
       // Let camera glide smoothly into the selected orbital node before veiled handoff
       fadeTimerRef.current = window.setTimeout(() => {
         fadeTimerRef.current = null;
@@ -129,10 +118,25 @@ export function ProductionOrbitalHero() {
     [clearPendingTimers, router, systemReducedMotion],
   );
 
+  useEffect(() => {
+    window.addEventListener("popstate", handleReset);
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) handleReset();
+    };
+    window.addEventListener("pageshow", restore);
+    return () => {
+      window.removeEventListener("popstate", handleReset);
+      window.removeEventListener("pageshow", restore);
+    };
+  }, [handleReset]);
+
   // Single-key shortcuts (opt-out toggle provided for WCAG 2.1.4 compliance)
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (
+        event.repeat ||
+        event.defaultPrevented ||
+        event.isComposing ||
         event.metaKey ||
         event.ctrlKey ||
         event.altKey ||
@@ -198,6 +202,13 @@ export function ProductionOrbitalHero() {
           : "Enable single-key shortcuts"}
       </button>
 
+      {!prefersReduced && (
+        <button className="skip-link" type="button" aria-pressed={paused}
+          onClick={() => setPaused((value) => !value)}>
+          {paused ? "Resume orbital motion" : "Pause orbital motion"}
+        </button>
+      )}
+
       <p className="sr-only" aria-live="polite">
         {liveStatus}
       </p>
@@ -209,7 +220,7 @@ export function ProductionOrbitalHero() {
         hoveredId={hoveredId}
         selectedId={selectedId}
         resetCounter={resetCounter}
-        cinematicTrigger={cinematicTrigger}
+        cinematicTrigger={playIntroThisSession ? 1 : 0}
         reducedMotion={systemReducedMotion}
         onHover={setHoveredId}
         onSelect={handleSelectDestination}
@@ -268,7 +279,8 @@ export function ProductionOrbitalHero() {
         {DESTINATIONS.map((dest) => (
           <Link
             key={dest.id}
-            href={DESTINATION_ROUTES[dest.id]}
+            href={dest.href}
+            prefetch={false}
             className="orbital-touch-link"
             onMouseEnter={() => setHoveredId(dest.id)}
             onMouseLeave={() => setHoveredId(null)}

@@ -6,33 +6,15 @@ import { usePathname } from "next/navigation";
 import gsap from "gsap";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
-export const ORBIT_ROUTES = [
-  { id: "devsim-ai", label: "DevSim AI", kind: "Work", href: "/work/devsim-ai" },
-  {
-    id: "studentops-ai",
-    label: "StudentOps AI",
-    kind: "Work",
-    href: "/work/studentops-ai",
-  },
-  {
-    id: "petronarm-ai",
-    label: "PetroNarm AI",
-    kind: "Work",
-    href: "/work/petronarm-ai",
-  },
-  { id: "about-me", label: "About Me", kind: "Profile", href: "/about" },
-  {
-    id: "technical-expertise",
-    label: "Technical Expertise",
-    kind: "Profile",
-    href: "/expertise",
-  },
-  { id: "contact", label: "Contact", kind: "Profile", href: "/contact" },
-] as const;
+import { DESTINATION_BY_ID, type DestinationId } from "@/config/destinations";
+
+const INDEX_ORDER: readonly DestinationId[] = [
+  "devsim-ai", "studentops-ai", "petronarm-ai", "about-me", "technical-expertise", "contact",
+];
 
 interface DestinationIndexMenuProps {
   variant?: "orbital" | "destination";
-  onSelectOrbit?: (id: (typeof ORBIT_ROUTES)[number]["id"]) => void;
+  onSelectOrbit?: (id: DestinationId) => void;
 }
 
 export function DestinationIndexMenu({
@@ -60,13 +42,20 @@ export function DestinationIndexMenu({
   }, [open]);
 
   return (
-    <div className="index-menu-wrap">
+    <div
+      className="index-menu-wrap"
+      onBlur={(event) => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+          setOpen(false);
+        }
+      }}
+    >
       <button
         ref={triggerRef}
         type="button"
         className="minimal-control-btn"
         aria-expanded={open}
-        aria-controls="orbital-destination-index"
+        aria-controls={open ? "orbital-destination-index" : undefined}
         onClick={() => setOpen((v) => !v)}
       >
         <span>{open ? "Close" : "Index"}</span>
@@ -86,7 +75,8 @@ export function DestinationIndexMenu({
           >
             <p className="index-popover-label">Orbital Destinations</p>
             <ul className="index-list">
-              {ORBIT_ROUTES.map((item, idx) => {
+              {INDEX_ORDER.map((id) => {
+                const item = DESTINATION_BY_ID[id];
                 const isCurrent = pathname === item.href;
                 if (variant === "orbital" && onSelectOrbit) {
                   return (
@@ -99,9 +89,9 @@ export function DestinationIndexMenu({
                           onSelectOrbit(item.id);
                         }}
                       >
-                        <span className="index-item-key">{idx + 1}</span>
-                        <span className="index-item-title">{item.label}</span>
-                        <span className="index-item-kind">{item.kind}</span>
+                        <span className="index-item-key">{item.shortcutKey}</span>
+                        <span className="index-item-title">{item.name}</span>
+                        <span className="index-item-kind">{item.category === "Profile" ? "Profile" : "Work"}</span>
                       </button>
                     </li>
                   );
@@ -115,9 +105,9 @@ export function DestinationIndexMenu({
                       aria-current={isCurrent ? "page" : undefined}
                       onClick={() => setOpen(false)}
                     >
-                      <span className="index-item-key">{idx + 1}</span>
-                      <span className="index-item-title">{item.label}</span>
-                      <span className="index-item-kind">{item.kind}</span>
+                      <span className="index-item-key">{item.shortcutKey}</span>
+                      <span className="index-item-title">{item.name}</span>
+                      <span className="index-item-kind">{item.category === "Profile" ? "Profile" : "Work"}</span>
                     </Link>
                   </li>
                 );
@@ -131,13 +121,6 @@ export function DestinationIndexMenu({
                 onClick={() => setOpen(false)}
               >
                 Resume
-              </Link>
-              <Link
-                href="/motion-lab"
-                className="index-secondary-link"
-                onClick={() => setOpen(false)}
-              >
-                Motion Lab
               </Link>
             </div>
           </nav>
@@ -160,7 +143,7 @@ export function DestinationShell({
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
-    if (reducedMotion || !contentRef.current) return;
+    if (reducedMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches || !contentRef.current) return;
 
     const ctx = gsap.context(() => {
       gsap.fromTo(

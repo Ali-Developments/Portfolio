@@ -40,7 +40,7 @@ def open_lab(browser, width, height, rate=1):
 def benchmark(browser, width, height, rate):
     page, session = open_lab(browser, width, height, rate)
     page.wait_for_function("draws>0")
-    page.wait_for_timeout(1300)
+    page.wait_for_timeout(2600 if URL.endswith("/") else 1300)
 
     def metrics():
         return {m["name"]: m["value"] for m in session.send("Performance.getMetrics")["metrics"]}
@@ -60,12 +60,14 @@ def benchmark(browser, width, height, rate):
     end = metrics()
     data["busy"] = (end["TaskDuration"]-start["TaskDuration"])/(end["Timestamp"]-start["Timestamp"])
     data["heapMB"] = end["JSHeapUsedSize"]/1e6
-    data["dialogMs"] = page.evaluate("""async()=>{
-      const t=performance.now();
-      document.querySelector('nav button').click();
-      while(!document.querySelector('[role=dialog]')) await new Promise(requestAnimationFrame);
-      return performance.now()-t
-    }""")
+    data["mp4"] = page.evaluate("performance.getEntriesByType('resource').filter(e=>e.name.includes('.mp4')).length")
+    if URL.endswith("/motion-lab"):
+        data["dialogMs"] = page.evaluate("""async()=>{
+          const t=performance.now();
+          document.querySelector('nav button').click();
+          while(!document.querySelector('[role=dialog]')) await new Promise(requestAnimationFrame);
+          return performance.now()-t
+        }""")
     print(width, rate, data, flush=True)
     page.close()
 
@@ -73,10 +75,22 @@ def benchmark(browser, width, height, rate):
 def run(p):
     browser = p.chromium.launch(channel="chrome")
     print(browser.version, OUT)
-    if "--bench" in sys.argv:
+    global URL
+    if "--portfolio" in sys.argv:
+        from portfolio import run_portfolio
+        run_portfolio(browser, URL.removesuffix("/motion-lab"), OUT)
+        browser.close()
+        return
+    if "--home-bench" in sys.argv:
+        URL = URL.removesuffix("motion-lab")
+    if "--bench" in sys.argv or "--home-bench" in sys.argv:
         for w, h in [(1440, 900), (390, 844)]:
             for rate in [1, 4]:
                 benchmark(browser, w, h, rate)
+    if "--home-bench" in sys.argv:
+        browser.close()
+        assert not errors, errors
+        return
     smoke(browser)
     browser.close()
     disabled = p.chromium.launch(channel="chrome", args=["--disable-webgl"])

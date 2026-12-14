@@ -4,7 +4,7 @@
 
 A distinctive interactive personal portfolio for **Ali Mostafa** (AI Engineering, Agentic AI, Multi-Agent Systems, LangGraph orchestration, and intelligent software architecture), built around a procedurally generated Three.js elliptical orbital system.
 
-> **Current Development Phase:** Phase 2 Revised — Orbital-only single-screen portfolio homepage (`/`), dedicated editorial destination pages (`/work/*`, `/about`, `/expertise`, `/contact`, `/resume`), and lazy-loaded native HTML5 demo video modals (`/videos/*.mp4`) implemented on `feature/phase-2-portfolio-experience` (awaiting user visual approval and Codex engineering review before push/merge). Phase 1 Orbital Motion Lab remains available at `/motion-lab`.
+> **Current Development Phase:** Phase 2 Revised — Orbital-only single-screen portfolio homepage (`/`), dedicated editorial destination pages (`/work/*`, `/about`, `/expertise`, `/contact`, `/resume`), and lazy-loaded native HTML5 demo video modals (`/videos/*.mp4`) reviewed locally on `review/phase-2-engineering`. See [engineering review](docs/PHASE-2-ENGINEERING-REVIEW.md). Phase 1 Orbital Motion Lab remains available at `/motion-lab`.
 
 ---
 
@@ -105,6 +105,10 @@ All three variations reuse the same shared orbital engine via `config/motion.ts`
 
 ## Interaction & Accessibility Architecture
 
+The homepage uses the Index, keyboard shortcuts and a touch rail to navigate to dedicated pages. Keyboard users can skip to the rail, disable shortcuts or pause motion. The unlisted Motion Lab retains its separate preview interface.
+
+### Motion Lab controls
+
 - **Six Navigable Destinations:** `PetroNarm AI`, `DevSim AI`, `StudentOps AI`, `Technical Expertise`, `About Me`, `Contact`.
 - **Hover State:** Smoothly damps hovered node velocity (`8–12%`), illuminates its orbital curve, scales the faceted node + halo ring, reveals category metadata, and dims unrelated orbits.
 - **Click / Selection State:** GSAP smoothly frames the focused node in the open half of the viewport while opening `DestinationPreview` with orbital telemetry and `Prev`/`Next`/`Return to orbit` controls.
@@ -125,7 +129,8 @@ All three variations reuse the same shared orbital engine via `config/motion.ts`
 - [x] User visual direction approval — Hybrid (`Cinematic` intro + `Living Intelligence` signals) & visual tokens locked
 - [x] Phase 1 engineering review and production tests (see [handoff](docs/HANDOFF.md))
 - [ ] Graphify coverage of the feature/review branches
-- [ ] Phase 2 approval and final content
+- [x] Phase 2 local engineering checks
+- [ ] Owner approval and release checks
 
 ## Verification
 
@@ -136,10 +141,12 @@ npm test
 npm run lint
 npm run typecheck
 npm run build
-python tests/browser.py --bench
+python -B tests/browser.py --portfolio
+python -B tests/browser.py --home-bench
+python -B tests/browser.py --bench
 ```
 
-Omit `--bench` for smoke checks only. Use `--dev` against an existing `npm run dev` server on localhost port 3000 for StrictMode checks. See [the engineering report](docs/HANDOFF.md) for measurements, limitations and the upstream THREE.Clock warning.
+Use `--portfolio` for route and video checks, `--home-bench` for hybrid profiling and no flag for lab smoke checks. Use `--dev` against an existing `npm run dev` server on localhost port 3000 for StrictMode checks. See [the engineering report](docs/PHASE-2-ENGINEERING-REVIEW.md) for measurements, limitations and the upstream THREE.Clock warning.
 
 ## Running Locally
 

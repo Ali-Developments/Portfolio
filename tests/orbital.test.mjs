@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { PerspectiveCamera, Vector3 } from "three";
 import { DESTINATIONS } from "../config/destinations.ts";
 import { ORBITS, SIGNAL_LINKS } from "../config/orbital.ts";
-import { VARIATION_LIST } from "../config/motion.ts";
+import { readdirSync, readFileSync } from "node:fs";
+import { FLAGSHIP_CASE_STUDIES } from "../config/case-studies.ts";
+import { PRODUCTION_HYBRID_VARIATION, VARIATION_LIST } from "../config/motion.ts";
 import { getSceneMetricsForViewport } from "../lib/webgl.ts";
 import {
   createEllipticalTubeGeometry, createOrbitQuaternion, evaluateOrbitPoint,
@@ -113,4 +115,39 @@ test("portrait framing and tier boundaries", () => {
   assert.equal(metrics(390).cameraPosition[2], 16.4);
   assert.deepEqual([767, 768, 1099, 1100].map(w => metrics(w).tier),
     ["mobile", "tablet", "tablet", "desktop"]);
+});
+
+test("production combines formation, signals and core evolution", () => {
+  const hybrid = PRODUCTION_HYBRID_VARIATION;
+  assert.ok(hybrid.enableCinematicIntro && hybrid.enableSignals);
+  assert.ok(hybrid.coreEvolutionAmplitude > 0);
+});
+
+test("orbital shortcuts resolve to the six approved routes and branded studies", () => {
+  assert.deepEqual(DESTINATIONS.map(d => d.href), [
+    "/work/petronarm-ai", "/work/devsim-ai", "/work/studentops-ai",
+    "/expertise", "/about", "/contact",
+  ]);
+  assert.equal(FLAGSHIP_CASE_STUDIES.length, 3);
+  for (const study of FLAGSHIP_CASE_STUDIES) {
+    const dest = DESTINATIONS.find(d => d.id === study.destinationId);
+    assert.equal(dest.name, study.name);
+    assert.equal(dest.href, "/work/" + study.slug);
+  }
+  assert.equal(DESTINATIONS[0].name, "PetroNarm AI");
+});
+
+test("only the approved thumbnails and fast-start MP4s are public", () => {
+  const assets = readdirSync("public", { recursive: true, withFileTypes: true })
+    .filter(entry => entry.isFile())
+    .map(entry => (entry.parentPath + "/" + entry.name).replaceAll("\\", "/").slice(6));
+  const demos = FLAGSHIP_CASE_STUDIES.filter(s => s.localVideoSrc);
+  assert.deepEqual(demos.map(s => s.slug).sort(), ["devsim-ai", "studentops-ai"]);
+  assert.deepEqual(assets.sort(), demos.flatMap(s => [s.demoThumbnailSrc, s.localVideoSrc]).sort());
+  for (const demo of demos) {
+    assert.equal(demo.localVideoSrc, "/videos/" + demo.slug + ".mp4");
+    const bytes = readFileSync("public" + demo.localVideoSrc);
+    assert.ok(bytes.length < 25 * 1024 ** 2);
+    assert.ok(bytes.indexOf("moov") > 0 && bytes.indexOf("moov") < bytes.indexOf("mdat"));
+  }
 });

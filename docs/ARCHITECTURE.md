@@ -1,6 +1,12 @@
-# System Architecture — Ali Mostafa Portfolio (Phase 1)
+# System Architecture — Ali Mostafa Portfolio (Phases 1 and 2)
 
-## 1. High-Level Overview
+## Phase 2 production routes
+
+The single-screen homepage uses ProductionOrbitalHero and the same OrbitalCanvas with hybrid motion. Destination records supply the href and shortcut for the rail, Index and keyboard. Selection schedules a cancellable camera-to-route transition. DestinationShell supplies return navigation, Index and a scoped GSAP entrance.
+
+The three work routes generate static pages. ProjectEditorialBody keeps the full study on the server. ClickableDemoThumbnail mounts VideoDemoModal on activation. Its native dialog isolates focus and its layout effect releases the player on unmount. About, Expertise, Contact and Resume are separate routes.
+
+## 1. Phase 1 lab and shared engine
 
 Phase 1 implements a self-contained frontend Motion Lab at `/motion-lab` built on Next.js App Router, React 19, Three.js, React Three Fiber, Drei (`OrbitControls`), and GSAP.
 

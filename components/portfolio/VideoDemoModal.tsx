@@ -1,111 +1,73 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
-import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 interface VideoDemoModalProps {
-  open: boolean;
   projectName: string;
   videoSrc: string;
   posterSrc: string;
+  trigger: React.RefObject<HTMLButtonElement | null>;
   onClose: () => void;
 }
 
 export function VideoDemoModal({
-  open,
   projectName,
   videoSrc,
   posterSrc,
+  trigger,
   onClose,
 }: VideoDemoModalProps) {
-  const backdropRef = useRef<HTMLDivElement | null>(null);
-  const dialogRef = useRef<HTMLDivElement | null>(null);
-  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const reducedMotion = useReducedMotion();
+  const modal = useRef<HTMLDialogElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const [status, setStatus] = useState("Loading video…");
 
-  useEffect(() => {
-    if (!open) return;
-
-    const prevOverflow = document.body.style.overflow;
+  useLayoutEffect(() => {
+    const dialog = modal.current!;
+    const player = video.current!;
+    const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-
+    dialog.showModal();
     const ctx = gsap.context(() => {
-      if (reducedMotion) return;
-      if (backdropRef.current) {
-        gsap.fromTo(
-          backdropRef.current,
-          { autoAlpha: 0 },
-          { autoAlpha: 1, duration: 0.24, ease: "power2.out" },
-        );
-      }
-      if (dialogRef.current) {
-        gsap.fromTo(
-          dialogRef.current,
-          { autoAlpha: 0, y: 12, scale: 0.985 },
-          {
-            autoAlpha: 1,
-            y: 0,
-            scale: 1,
-            duration: 0.34,
-            ease: "power3.out",
-          },
-        );
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      gsap.fromTo(dialog, { opacity: 0 }, { opacity: 1, duration: 0.24, ease: "power2.out" });
+      gsap.fromTo(".video-modal-dialog", { opacity: 0, y: 12, scale: 0.985 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.34, ease: "power3.out" });
+    }, dialog);
+
+    let active = true;
+    player.src = videoSrc;
+    player.play().catch((error) => {
+      if (active && error.name === "NotAllowedError") {
+        setStatus("Select Play to start the demo.");
       }
     });
-
-    closeBtnRef.current?.focus();
-
-    // Start playback cleanly from user click gesture; ignore autoplay rejections gracefully
-    const videoEl = videoRef.current;
-    if (videoEl) {
-      const playPromise = videoEl.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {});
-      }
-    }
-
     return () => {
-      if (videoEl) {
-        videoEl.pause();
-      }
+      active = false;
+      player.pause();
+      player.removeAttribute("src");
+      player.load();
       ctx.revert();
-      window.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = prevOverflow;
+      dialog.close();
+      trigger.current?.focus({ preventScroll: true });
+      document.body.style.overflow = previous;
     };
-  }, [open, onClose, reducedMotion]);
-
-  // Strict lazy loading: mount nothing and request zero video bytes until modal opens
-  if (!open) {
-    return null;
-  }
+  }, [videoSrc, trigger]);
 
   return (
-    <div
-      ref={backdropRef}
+    <dialog
+      ref={modal}
       className="video-modal-backdrop"
+      aria-labelledby="video-modal-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose();
-        }
+        if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="video-modal-title"
-        className="video-modal-dialog"
-      >
+      <div className="video-modal-dialog">
         <div className="video-modal-header">
           <div>
             <p className="editorial-kicker">Product Demo</p>
@@ -116,7 +78,6 @@ export function VideoDemoModal({
 
           <div className="video-modal-actions">
             <button
-              ref={closeBtnRef}
               type="button"
               className="minimal-control-btn"
               onClick={onClose}
@@ -129,9 +90,12 @@ export function VideoDemoModal({
 
         <div className="video-modal-stage">
           <video
-            ref={videoRef}
+            ref={video}
             className="video-modal-player"
-            src={videoSrc}
+            onPlaying={() => setStatus("")}
+            onCanPlay={() => setStatus("")}
+            onWaiting={() => setStatus("Loading video…")}
+            onError={() => setStatus("Video unavailable. Close and reopen to retry.")}
             poster={posterSrc}
             controls
             playsInline
@@ -140,9 +104,9 @@ export function VideoDemoModal({
           >
             Your browser does not support native HTML5 MP4 video playback.
           </video>
+          <span className="video-status" role="status">{status}</span>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
-

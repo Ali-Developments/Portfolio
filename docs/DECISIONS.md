@@ -82,3 +82,10 @@
 - **Decision:** Standardize all public-facing branding on `PetroNarm AI` (removing `PW-ADAPT` from visible UI, metadata, and `/resume`), remove standalone `Watch Demo` buttons, Google Drive Mirror links, and private GitHub repository links from all three project pages (along with empty `.action-row` containers), while preserving the clickable 16:9 project thumbnails, native lazy-loaded HTML5 video modals, and personal GitHub profile links on `/contact` and `/resume`.
 - **Reason:** Prevents dead/404 links to private repositories, eliminates redundant demo buttons and external video redirects, and establishes crisp, consistent product branding across every route.
 - **Approval Status:** Implemented locally on `feature/phase-2-portfolio-experience` and verified across all routes in live Chrome (awaiting visual approval before push/merge).
+
+## DEC-014 — Phase 2 review
+
+- Use the destination record for paths, keyboard numbers and labels. Keep Index presentation order independent. Prefetch on selection during the existing camera glide.
+- Keep detailed case study records on the server. Mount the native modal only after thumbnail activation. Reset media explicitly on unmount. Cache unversioned MP4s for one hour.
+- Preserve the lab for regression checks while omitting it from public navigation and indexing. A deployment rule is required for actual access exclusion.
+- See [review evidence and release gates](PHASE-2-ENGINEERING-REVIEW.md). Local changes await approval.
