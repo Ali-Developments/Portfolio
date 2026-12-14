@@ -76,7 +76,7 @@ export const CANALIX_EXPRESSIONS: readonly {
   { id: "responding", label: "Responding", behavior: "Calm luminous cadence while presenting an answer" },
   { id: "happy", label: "Happy", behavior: "Smiling arcs with gentle celebratory lift" },
   { id: "success", label: "Success", behavior: "Restrained diamond sparkle confirmation" },
-  { id: "protected", label: "Protected", behavior: "Calm translucent lavender shield boundary" },
+  { id: "protected", label: "Protected", behavior: "Calm translucent ice-blue shield boundary" },
   { id: "error", label: "Error", behavior: "Gentle concerned expression for recoverable issues" },
   { id: "offline", label: "Offline", behavior: "Resting closed eyes with soft drifting sleep glyphs" },
 ] as const;

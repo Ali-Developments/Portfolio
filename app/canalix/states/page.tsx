@@ -22,7 +22,7 @@ export default function CanalixStatesShowcasePage() {
           <p className="editorial-kicker">{CANALIX_IDENTITY.tagline}</p>
           <h1 className="editorial-title">Canalix Character System</h1>
           <p className="editorial-lead" style={{ marginTop: "18px" }}>
-            Concept A (Orbital Pearl Core): sculpted pearl-lavender geometric
+            Concept A (Orbital Pearl Core): sculpted pearl-silver geometric
             capsule nestled within tilted orbital rings, paired with a recessed
             obsidian visor and 13 live browser-rendered expression states.
           </p>

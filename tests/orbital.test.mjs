@@ -264,3 +264,42 @@ test("curated approved public knowledge files stay publication-safe", () => {
     );
   }
 });
+
+test("public ATS resume PDF preserves privacy, two-page integrity, and Midnight Intelligence tokens", async () => {
+  const { BRAND_TOKENS } = await import("../config/brand.ts");
+  assert.equal(BRAND_TOKENS.midnightNavy, "#242838");
+  assert.equal(BRAND_TOKENS.deepMidnight, "#10141E");
+  assert.equal(BRAND_TOKENS.steelBlue, "#526887");
+  assert.equal(BRAND_TOKENS.iceBlue, "#91B6E8");
+  assert.equal(BRAND_TOKENS.silverSlate, "#A9B1C0");
+  assert.equal(BRAND_TOKENS.frostWhite, "#F0F3F8");
+  assert.equal(BRAND_TOKENS.printNavy, "#242838");
+
+  const css = readFileSync("app/globals.css", "utf8");
+  assert.match(css, /--color-bg:\s*#10141e/i);
+  assert.match(css, /--color-orbit-primary:\s*#91b6e8/i);
+  assert.match(css, /--color-orbit-secondary:\s*#526887/i);
+  assert.match(css, /--color-text-primary:\s*#f0f3f8/i);
+  assert.match(css, /--color-text-secondary:\s*#a9b1c0/i);
+
+  const bytes = readFileSync("public/Ali_Mostafa_Resume.pdf");
+  assert.ok(bytes.length > 10_000 && bytes.length < 500_000, `Unexpected PDF size: ${bytes.length}`);
+  const raw = bytes.toString("latin1");
+  assert.ok(raw.startsWith("%PDF-1."), "Expected PDF 1.x header");
+  assert.ok(raw.trimEnd().endsWith("%%EOF"), "Expected %%EOF trailer");
+
+  const pageMatches = raw.match(/\/Type\s*\/Page\b(?!s)/g) ?? [];
+  assert.equal(pageMatches.length, 2, `Expected 2-page ATS PDF, found ${pageMatches.length} pages`);
+
+  for (const forbidden of ["/EmbeddedFiles", "/JavaScript", "/JS ", "/OpenAction", "/Launch", "01061011048", "+20 010"]) {
+    assert.ok(!raw.includes(forbidden), `Public PDF must not contain ${forbidden}`);
+  }
+  for (const uri of [
+    "mailto:alimostafaalimahmoud@gmail.com",
+    "https://www.linkedin.com/in/ali-developments",
+    "https://github.com/Ali-Developments",
+    "https://mostaql.com/u/ALY_MOSTAFA_ALY",
+  ]) {
+    assert.ok(raw.includes(uri), `Expected clickable URI ${uri} in PDF`);
+  }
+});
