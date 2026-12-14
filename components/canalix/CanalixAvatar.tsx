@@ -54,7 +54,7 @@ export function CanalixAvatar({
           rx="15.5"
           ry="5.5"
           transform="rotate(-18 18 19)"
-          stroke={isError ? "#E292A8" : "#A89BE8"}
+          stroke={isError ? "#E09F7D" : "#91B6E8"}
           strokeOpacity={isSleep ? "0.28" : "0.62"}
           strokeWidth="1.1"
           className={isThinking ? "canalix-avatar-ring-spin" : undefined}
@@ -63,7 +63,7 @@ export function CanalixAvatar({
         {/* Crown diamond */}
         <polygon
           points="18,4.2 19.8,6.6 18,9 16.2,6.6"
-          fill={isSleep ? "#8B84A6" : "#DFD9FF"}
+          fill={isSleep ? "#6B768B" : "#C6DCFA"}
         />
 
         {/* Pearl-lavender capsule silhouette */}
@@ -73,27 +73,27 @@ export function CanalixAvatar({
           width="21"
           height="18"
           rx="8.5"
-          fill={isSleep ? "#B8B2CC" : "#EAE6FA"}
+          fill={isSleep ? "#9BA6B8" : "#E2E8F2"}
           stroke="rgba(255,255,255,0.45)"
           strokeWidth="0.7"
         />
 
         {/* Dark digital visor */}
-        <rect x="10.2" y="13.2" width="15.6" height="10.2" rx="4.8" fill="#0B0A14" />
+        <rect x="10.2" y="13.2" width="15.6" height="10.2" rx="4.8" fill="#0D111A" />
 
         {/* Expressive eyes scaled for crisp 22-40px legibility */}
         {isSmile ? (
           <>
             <path
               d="M 12.6 18.8 Q 14.5 16.2 16.4 18.8"
-              stroke="#F4F2FF"
+              stroke="#91B6E8"
               strokeWidth="1.65"
               strokeLinecap="round"
               fill="none"
             />
             <path
               d="M 19.6 18.8 Q 21.5 16.2 23.4 18.8"
-              stroke="#F4F2FF"
+              stroke="#91B6E8"
               strokeWidth="1.65"
               strokeLinecap="round"
               fill="none"
@@ -103,14 +103,14 @@ export function CanalixAvatar({
           <>
             <path
               d="M 12.8 18.2 Q 14.5 20.1 16.2 18.2"
-              stroke="#9693A5"
+              stroke="#6B768B"
               strokeWidth="1.4"
               strokeLinecap="round"
               fill="none"
             />
             <path
               d="M 19.8 18.2 Q 21.5 20.1 23.2 18.2"
-              stroke="#9693A5"
+              stroke="#6B768B"
               strokeWidth="1.4"
               strokeLinecap="round"
               fill="none"
@@ -118,8 +118,8 @@ export function CanalixAvatar({
           </>
         ) : isError ? (
           <>
-            <circle cx="14.5" cy="18.4" r="1.45" fill="#F2C6D4" />
-            <circle cx="21.5" cy="18.4" r="1.45" fill="#F2C6D4" />
+            <circle cx="14.5" cy="18.4" r="1.45" fill="#E09F7D" />
+            <circle cx="21.5" cy="18.4" r="1.45" fill="#E09F7D" />
           </>
         ) : (
           <g className="canalix-avatar-eyes">
@@ -128,14 +128,14 @@ export function CanalixAvatar({
               cy="18.3"
               rx="1.5"
               ry={isThinking ? "1.1" : "2.1"}
-              fill="#F4F2FF"
+              fill="#91B6E8"
             />
             <ellipse
               cx="21.5"
               cy="18.3"
               rx="1.5"
               ry={isThinking ? "1.1" : "2.1"}
-              fill="#F4F2FF"
+              fill="#91B6E8"
             />
           </g>
         )}
@@ -145,7 +145,7 @@ export function CanalixAvatar({
             cx="18"
             cy="18.5"
             r="14.5"
-            stroke="#A89BE8"
+            stroke="#91B6E8"
             strokeOpacity="0.48"
             strokeDasharray="3 2.5"
             strokeWidth="1"
@@ -156,7 +156,7 @@ export function CanalixAvatar({
           <text
             x="28.5"
             y="10.5"
-            fill="#C9C0F5"
+            fill="#91B6E8"
             fontFamily="var(--font-mono)"
             fontSize="8.5"
             fontWeight="600"
@@ -168,7 +168,7 @@ export function CanalixAvatar({
         {expression === "success" && (
           <path
             d="M 30 4.5 L 31 7 L 33.5 8 L 31 9 L 30 11.5 L 29 9 L 26.5 8 L 29 7 Z"
-            fill="#DFD9FF"
+            fill="#C6DCFA"
           />
         )}
       </svg>

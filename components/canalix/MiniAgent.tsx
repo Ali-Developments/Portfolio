@@ -19,10 +19,10 @@ export function MiniAgent({
 }: MiniAgentProps) {
   const fill =
     tone === "pearl"
-      ? "#ECE9FA"
+      ? "#E2E8F2"
       : tone === "secondary"
-        ? "#8B7EC9"
-        : "#A89BE8";
+        ? "#526887"
+        : "#91B6E8";
 
   return (
     <span
@@ -46,9 +46,9 @@ export function MiniAgent({
           strokeWidth="1"
         />
         <rect x="6.5" y="7.5" width="11" height="9" rx="4.2" fill={fill} />
-        <rect x="8.2" y="9.5" width="7.6" height="4.8" rx="2.2" fill="#0B0A14" />
-        <circle cx="10.6" cy="11.9" r="0.9" fill="#F4F2FF" />
-        <circle cx="13.4" cy="11.9" r="0.9" fill="#F4F2FF" />
+        <rect x="8.2" y="9.5" width="7.6" height="4.8" rx="2.2" fill="#0D111A" />
+        <circle cx="10.6" cy="11.9" r="0.9" fill="#91B6E8" />
+        <circle cx="13.4" cy="11.9" r="0.9" fill="#91B6E8" />
       </svg>
       {label && <span className="mini-agent-label">{label}</span>}
     </span>

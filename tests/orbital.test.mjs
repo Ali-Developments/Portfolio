@@ -161,11 +161,15 @@ test("only the approved portrait, thumbnails and fast-start MP4s are public", ()
     .map(entry => (entry.parentPath + "/" + entry.name).replaceAll("\\", "/").slice(6));
   const demos = FLAGSHIP_CASE_STUDIES.filter(s => s.localVideoSrc);
   const portrait = "/images/about/ali-mostafa-portrait.webp";
+  const resumePdf = "/Ali_Mostafa_Resume.pdf";
   assert.deepEqual(demos.map(s => s.slug).sort(), ["devsim-ai", "studentops-ai"]);
   assert.deepEqual(
     assets.sort(),
-    [portrait, ...demos.flatMap(s => [s.demoThumbnailSrc, s.localVideoSrc])].sort(),
+    [portrait, resumePdf, ...demos.flatMap(s => [s.demoThumbnailSrc, s.localVideoSrc])].sort(),
   );
+  const pdfBytes = readFileSync("public" + resumePdf);
+  assert.equal(pdfBytes.subarray(0, 4).toString("ascii"), "%PDF");
+  assert.equal(pdfBytes.indexOf("01061011048"), -1);
   const portraitBytes = readFileSync("public" + portrait);
   assert.equal(portraitBytes.subarray(0, 4).toString("ascii"), "RIFF");
   assert.equal(portraitBytes.subarray(8, 12).toString("ascii"), "WEBP");

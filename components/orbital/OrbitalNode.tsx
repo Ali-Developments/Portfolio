@@ -130,7 +130,7 @@ export function OrbitalNode({
   const coreMaterial = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: new THREE.Color("#F4F2FF"),
+        color: new THREE.Color("#F0F3F8"),
         transparent: true,
         opacity: 0.96,
       }),

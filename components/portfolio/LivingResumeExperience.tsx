@@ -131,9 +131,16 @@ export function LivingResumeExperience() {
         </div>
 
         <div className="resume-mode-actions">
+          <a
+            href="/Ali_Mostafa_Resume.pdf"
+            download="Ali_Mostafa_Resume.pdf"
+            className="btn-primary"
+          >
+            Download Resume (PDF)
+          </a>
           <button
             type="button"
-            className="btn-primary"
+            className="btn-secondary"
             onClick={() => window.print()}
           >
             Print / Save as PDF
@@ -201,9 +208,16 @@ export function LivingResumeExperience() {
               </div>
 
               <div className="resume-hero-ctas" data-resume-hero>
+                <a
+                  href="/Ali_Mostafa_Resume.pdf"
+                  download="Ali_Mostafa_Resume.pdf"
+                  className="btn-primary"
+                >
+                  Download Resume (PDF)
+                </a>
                 <button
                   type="button"
-                  className="btn-primary"
+                  className="btn-secondary"
                   onClick={() => window.print()}
                 >
                   Print / Save as PDF
@@ -227,7 +241,7 @@ export function LivingResumeExperience() {
                   rx="144"
                   ry="58"
                   transform="rotate(-24 160 160)"
-                  stroke="rgba(168, 155, 232, 0.28)"
+                  stroke="rgba(145, 182, 232, 0.3)"
                   strokeWidth="1"
                 />
                 <ellipse
@@ -236,18 +250,18 @@ export function LivingResumeExperience() {
                   rx="144"
                   ry="58"
                   transform="rotate(32 160 160)"
-                  stroke="rgba(102, 91, 155, 0.34)"
+                  stroke="rgba(82, 104, 135, 0.42)"
                   strokeWidth="1"
                 />
                 <circle
                   cx="160"
                   cy="160"
                   r="118"
-                  stroke="rgba(168, 155, 232, 0.14)"
+                  stroke="rgba(145, 182, 232, 0.16)"
                   strokeDasharray="3 6"
                 />
-                <circle cx="268" cy="108" r="4" fill="#A89BE8" />
-                <circle cx="58" cy="218" r="3" fill="#665B9B" />
+                <circle cx="268" cy="108" r="4" fill="#91B6E8" />
+                <circle cx="58" cy="218" r="3" fill="#526887" />
               </svg>
 
               <div className="resume-portrait-frame">
@@ -516,9 +530,24 @@ export function LivingResumeExperience() {
 
             <div className="resume-recognition-split">
               <div>
-                <h3 className="resume-subsection-label">Honors &amp; Recognition</h3>
+                <h3 className="resume-subsection-label">Honors &amp; Ranked Awards</h3>
                 <div className="resume-awards-list">
-                  {AWARDS.map((award) => (
+                  {AWARDS.filter((a) => a.kind !== "Training & Validation").map((award) => (
+                    <div key={award.title} className="resume-award-card">
+                      <div className="compact-row-head">
+                        <p className="principle-title">{award.title}</p>
+                        {award.date && <span className="resume-period-text">{award.date}</span>}
+                      </div>
+                      <p className="principle-detail">{award.context}</p>
+                    </div>
+                  ))}
+                </div>
+
+                <h3 className="resume-subsection-label" style={{ marginTop: "20px" }}>
+                  Innovation &amp; Validation Activities
+                </h3>
+                <div className="resume-awards-list">
+                  {AWARDS.filter((a) => a.kind === "Training & Validation").map((award) => (
                     <div key={award.title} className="resume-award-card">
                       <div className="compact-row-head">
                         <p className="principle-title">{award.title}</p>
@@ -699,7 +728,7 @@ export function LivingResumeExperience() {
             articles on LangChain, LangGraph, AI Agents, and RAG reaching 4,700+ readers.
           </p>
           <ul className="ats-bullets">
-            {AWARDS.map((award) => (
+            {AWARDS.filter((a) => a.kind !== "Training & Validation").map((award) => (
               <li key={award.title}>
                 <strong>{award.title}</strong>
                 {award.date ? ` (${award.date})` : ""} — {award.context}
@@ -707,8 +736,11 @@ export function LivingResumeExperience() {
             ))}
           </ul>
           <p className="ats-body" style={{ marginTop: "6px" }}>
-            <strong>Courses &amp; Training Programs:</strong>{" "}
-            {RESUME_CERTIFICATIONS.map((c) => `${c.title} (${c.issuer})`).join(" · ")}
+            <strong>Courses, Training &amp; Validation Programs:</strong>{" "}
+            {AWARDS.filter((a) => a.kind === "Training & Validation")
+              .map((a) => `${a.title} (${a.context})`)
+              .concat(RESUME_CERTIFICATIONS.map((c) => `${c.title} (${c.issuer})`))
+              .join(" · ")}
           </p>
           <p className="ats-body" style={{ marginTop: "4px" }}>
             <strong>Languages:</strong> Arabic (Native) · English (B1 Level)

@@ -114,7 +114,7 @@ export function OrbitalPath({
       uniforms: {
         uPrimaryColor: { value: new THREE.Color(config.lineColor) },
         uSecondaryColor: { value: new THREE.Color(config.secondaryColor) },
-        uHighlightColor: { value: new THREE.Color("#E5E0FF") },
+        uHighlightColor: { value: new THREE.Color("#C6DCFA") },
         uOpacity: { value: config.lineOpacity },
         uHighlight: { value: 0 },
         uDrawProgress: { value: 1 },

@@ -123,8 +123,8 @@ export function CentralCore({
   const canalixShellMaterial = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: new THREE.Color("#E8E4FA"),
-        emissive: new THREE.Color("#665B9B"),
+        color: new THREE.Color("#DCE3EE"),
+        emissive: new THREE.Color("#242838"),
         emissiveIntensity: 0.28,
         roughness: 0.28,
         metalness: 0.08,
@@ -135,7 +135,7 @@ export function CentralCore({
   const canalixVisorMaterial = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: new THREE.Color("#090810"),
+        color: new THREE.Color("#0D111A"),
       }),
     [],
   );
@@ -143,7 +143,7 @@ export function CentralCore({
   const canalixEyeMaterial = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: new THREE.Color("#F4F2FF"),
+        color: new THREE.Color("#F0F3F8"),
       }),
     [],
   );
@@ -369,9 +369,9 @@ export function CentralCore({
 
       {showCanalixCore ? (
         <group ref={canalixGroupRef}>
-          <ambientLight intensity={0.95} color="#EAE6FF" />
+          <ambientLight intensity={0.95} color="#E2E9F5" />
           <directionalLight position={[1.4, 2.2, 2.6]} intensity={1.35} color="#FFFFFF" />
-          <directionalLight position={[-1.8, -1.2, 1.4]} intensity={0.55} color="#A89BE8" />
+          <directionalLight position={[-1.8, -1.2, 1.4]} intensity={0.55} color="#91B6E8" />
 
           {/* Crown orbital diamond */}
           <mesh

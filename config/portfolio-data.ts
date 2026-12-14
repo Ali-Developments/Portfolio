@@ -20,6 +20,7 @@ export interface AwardItem {
   title: string;
   context: string;
   date?: string;
+  kind?: "Ranked Award" | "Training & Validation";
 }
 
 export interface CertificationItem {
@@ -227,19 +228,23 @@ export const AWARDS: readonly AwardItem[] = [
     title: "Second Place — ICEISIS 2026 Paper Presentation Award",
     context: "Academic research presentation recognition",
     date: "2026",
+    kind: "Ranked Award",
   },
   {
     title: "Second Place — Student Research Competition",
     context: "Undergraduate engineering research competition",
+    kind: "Ranked Award",
   },
   {
     title: "Golden of Goldens Award — IEEE SCU",
-    context: "IEEE Suez Canal University Student Branch volunteer impact (CV notes 03/2026 & April 2026 — pending date confirmation)",
-    date: "03/2026 – 04/2026",
+    context: "IEEE Suez Canal University Student Branch volunteer impact (month pending confirmation)",
+    date: "2026",
+    kind: "Ranked Award",
   },
   {
     title: "InnovEgypt Business Validation Challenge",
-    context: "Product validation & innovation program participation",
+    context: "Product validation & innovation training program",
+    kind: "Training & Validation",
   },
 ] as const;
 

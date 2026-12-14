@@ -1,4 +1,5 @@
 import type { DestinationId } from "./destinations";
+import { BRAND_TOKENS } from "./brand.ts";
 
 export type NodeGeometryType =
   | "octahedron"
@@ -54,11 +55,11 @@ export interface CoreRingConfig {
 }
 
 export const ORBITAL_TOKENS = {
-  background: "#08080C",
-  primary: "#A89BE8",
-  secondary: "#665B9B",
-  highlight: "#DFD9FF",
-  nodeCore: "#F4F2FF",
+  background: BRAND_TOKENS.deepMidnight,
+  primary: BRAND_TOKENS.iceBlue,
+  secondary: BRAND_TOKENS.steelBlue,
+  highlight: BRAND_TOKENS.iceHighlight,
+  nodeCore: BRAND_TOKENS.frostWhite,
 } as const;
 
 const DEG = Math.PI / 180;
@@ -87,8 +88,8 @@ export const ORBITS: readonly OrbitConfig[] = [
     phaseOffset: 0.08,
     animationSpeed: 0.078,
     lineOpacity: 0.62,
-    lineColor: "#A89BE8",
-    secondaryColor: "#665B9B",
+    lineColor: "#89ACE0",
+    secondaryColor: "#4A5E7A",
     nodeSize: 0.064,
     nodeGeometry: "octahedron",
     highlightIntensity: 1.55,
@@ -105,8 +106,8 @@ export const ORBITS: readonly OrbitConfig[] = [
     phaseOffset: 0.06,
     animationSpeed: -0.068,
     lineOpacity: 0.64,
-    lineColor: "#B3A7EE",
-    secondaryColor: "#665B9B",
+    lineColor: "#91B6E8",
+    secondaryColor: "#4C617E",
     nodeSize: 0.064,
     nodeGeometry: "icosahedron",
     highlightIntensity: 1.55,
@@ -123,8 +124,8 @@ export const ORBITS: readonly OrbitConfig[] = [
     phaseOffset: 0.04,
     animationSpeed: 0.064,
     lineOpacity: 0.68,
-    lineColor: "#BEB4F4",
-    secondaryColor: "#6A5FA1",
+    lineColor: "#A6C5EE",
+    secondaryColor: "#526887",
     nodeSize: 0.064,
     nodeGeometry: "diamond",
     highlightIntensity: 1.55,
@@ -141,8 +142,8 @@ export const ORBITS: readonly OrbitConfig[] = [
     phaseOffset: 3.04,
     animationSpeed: 0.072,
     lineOpacity: 0.56,
-    lineColor: "#9A8CE0",
-    secondaryColor: "#5E5392",
+    lineColor: "#7592B8",
+    secondaryColor: "#3E5069",
     nodeSize: 0.062,
     nodeGeometry: "dodecahedron",
     highlightIntensity: 1.5,
@@ -159,8 +160,8 @@ export const ORBITS: readonly OrbitConfig[] = [
     phaseOffset: 3.12,
     animationSpeed: -0.066,
     lineOpacity: 0.6,
-    lineColor: "#A89BE8",
-    secondaryColor: "#665B9B",
+    lineColor: "#89ACE0",
+    secondaryColor: "#4A5E7A",
     nodeSize: 0.063,
     nodeGeometry: "box",
     highlightIntensity: 1.5,
@@ -177,8 +178,8 @@ export const ORBITS: readonly OrbitConfig[] = [
     phaseOffset: 3.22,
     animationSpeed: 0.074,
     lineOpacity: 0.58,
-    lineColor: "#A093E4",
-    secondaryColor: "#615696",
+    lineColor: "#82A3D1",
+    secondaryColor: "#455873",
     nodeSize: 0.062,
     nodeGeometry: "tetrahedron",
     highlightIntensity: 1.5,
@@ -209,7 +210,7 @@ export const CENTRAL_CORE_RINGS: readonly CoreRingConfig[] = [
     speedX: 0.025,
     speedY: 0.045,
     opacity: 0.52,
-    color: "#B4A8EE",
+    color: "#91B6E8",
   },
   {
     radius: 0.66,
@@ -220,7 +221,7 @@ export const CENTRAL_CORE_RINGS: readonly CoreRingConfig[] = [
     speedX: -0.08,
     speedY: 0.11,
     opacity: 0.38,
-    color: "#9A8CE0",
+    color: "#5E779A",
   },
   {
     radius: 0.56,
@@ -231,7 +232,7 @@ export const CENTRAL_CORE_RINGS: readonly CoreRingConfig[] = [
     speedX: 0.1,
     speedY: -0.08,
     opacity: 0.36,
-    color: "#A89BE8",
+    color: "#7B9EC9",
   },
   {
     radius: 0.42,
@@ -242,7 +243,7 @@ export const CENTRAL_CORE_RINGS: readonly CoreRingConfig[] = [
     speedX: -0.13,
     speedY: -0.1,
     opacity: 0.44,
-    color: "#CFC7FA",
+    color: "#B4CEF2",
   },
   {
     radius: 0.25,
@@ -253,7 +254,7 @@ export const CENTRAL_CORE_RINGS: readonly CoreRingConfig[] = [
     speedX: 0.15,
     speedY: 0.18,
     opacity: 0.58,
-    color: "#DFD9FF",
+    color: "#C6DCFA",
   },
 ] as const;
 
