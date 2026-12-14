@@ -9,7 +9,6 @@ interface VideoDemoModalProps {
   projectName: string;
   videoSrc: string;
   posterSrc: string;
-  externalFallbackUrl?: string;
   onClose: () => void;
 }
 
@@ -18,7 +17,6 @@ export function VideoDemoModal({
   projectName,
   videoSrc,
   posterSrc,
-  externalFallbackUrl,
   onClose,
 }: VideoDemoModalProps) {
   const backdropRef = useRef<HTMLDivElement | null>(null);
@@ -117,16 +115,6 @@ export function VideoDemoModal({
           </div>
 
           <div className="video-modal-actions">
-            {externalFallbackUrl && (
-              <a
-                href={externalFallbackUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="minimal-control-btn"
-              >
-                Drive Mirror
-              </a>
-            )}
             <button
               ref={closeBtnRef}
               type="button"

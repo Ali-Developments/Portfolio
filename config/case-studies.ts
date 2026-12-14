@@ -32,13 +32,9 @@ export interface FlagshipCaseStudy {
   cardSummary: string;
   technicalLine: string;
   tags: readonly string[];
-  repoUrl: string;
-  repoVisibilityNote: string;
   localVideoSrc?: string;
-  demoVideoUrl?: string;
   demoThumbnailSrc?: string;
   demoThumbnailAlt?: string;
-  demoDurationNote?: string;
   problem: string;
   solution: string;
   individualContribution: {
@@ -98,15 +94,10 @@ export const FLAGSHIP_CASE_STUDIES: readonly FlagshipCaseStudy[] = [
       "React 19",
       "PostgreSQL",
     ],
-    repoUrl: "https://github.com/Ali-Developments/DevSim-AI",
-    repoVisibilityNote: "Private source repository (Ali-Developments/DevSim-AI)",
     localVideoSrc: "/videos/devsim-ai.mp4",
-    demoVideoUrl:
-      "https://drive.google.com/file/d/12GMMNre1SPadZqyz4x2iAThTlSGAyhfJ/view?usp=sharing",
     demoThumbnailSrc: "/images/projects/devsim/demo-thumbnail.jpg",
     demoThumbnailAlt:
-      "DevSim AI official product demo preview showing the virtual software engineering workplace landing screen — click to watch the 5-minute demo video",
-    demoDurationNote: "5-minute product demo (Google Drive)",
+      "DevSim AI official product demo preview showing the virtual software engineering workplace landing screen — click to play the product demo video",
     problem:
       "Junior developers face a persistent readiness gap: isolated tutorials and coding challenges do not teach requirements clarification, unfamiliar codebase navigation, multi-stage review cycles, or defending technical choices. Meanwhile, conventional coding chatbots write the solution for the learner instead of building engineering judgment.",
     solution:
@@ -270,15 +261,10 @@ export const FLAGSHIP_CASE_STUDIES: readonly FlagshipCaseStudy[] = [
       "PostgreSQL",
       "Groq & OpenRouter",
     ],
-    repoUrl: "https://github.com/ZiadMD/StudentOps-AI-AWS",
-    repoVisibilityNote: "Private collaborative repository (ZiadMD/StudentOps-AI-AWS)",
     localVideoSrc: "/videos/studentops-ai.mp4",
-    demoVideoUrl:
-      "https://drive.google.com/file/d/1NhXFKyRaMPGO0wUmUAmx6WtUJDjVK5E4/view?usp=sharing",
     demoThumbnailSrc: "/images/projects/studentops/demo-thumbnail.png",
     demoThumbnailAlt:
-      "StudentOps AI official demo thumbnail showing the Operations Assistant interface with query 'Who was absent today' — click to watch the official product demo",
-    demoDurationNote: "55-second narrated product demo (Google Drive)",
+      "StudentOps AI official demo thumbnail showing the Operations Assistant interface with query 'Who was absent today' — click to play the official product demo",
     problem:
       "Student organizations manage committees, attendance, performance evaluations, deliverables, and member follow-ups across fragmented spreadsheets and chat threads. Standalone chatbots cannot safely query live operational records or prepare outbound reminders without risking unauthorized access or unapproved messages.",
     solution:
@@ -426,7 +412,7 @@ export const FLAGSHIP_CASE_STUDIES: readonly FlagshipCaseStudy[] = [
     slug: "petronarm-ai",
     destinationId: "petronarm-ai",
     index: "03",
-    name: "PetroNarm AI (PW-ADAPT)",
+    name: "PetroNarm AI",
     subtitle: "Cyber-Physical Produced Water Decision Support Architecture",
     tagline: "Closed-loop sensing, explainable risk, and engineer-gated treatment routing.",
     domain: "Cyber-Physical AI · Explainable ML (SHAP) · Hexagonal Architecture",
@@ -444,12 +430,10 @@ export const FLAGSHIP_CASE_STUDIES: readonly FlagshipCaseStudy[] = [
       "Pydantic v2",
       "Safety HITL Gate",
     ],
-    repoUrl: "https://github.com/Ali-Developments/PW-ADAPT",
-    repoVisibilityNote: "Private graduation repository (Ali-Developments/PW-ADAPT)",
     problem:
       "Upstream oil and gas extraction produces large volumes of complex Produced Water containing high salinity (TDS), hydrocarbons, and suspended solids. Evaluating whether to treat for reuse or pay for deep-well disposal requires coordinating water chemistry, treatment train constraints, cost uncertainty, and strict safety accountability.",
     solution:
-      "PW-ADAPT (PetroNarm AI) establishes a hexagonal (Ports-and-Adapters) cyber-physical architecture spanning sensing ingestion, Pydantic v2 validation, ML risk scoring, multi-stage route screening, P10/P50/P90 cost modeling, SHAP attribution, a LangGraph engineering copilot, and a cryptographically verified Human-in-the-Loop approval gate isolating physical actuation.",
+      "PetroNarm AI establishes a hexagonal (Ports-and-Adapters) cyber-physical architecture spanning sensing ingestion, Pydantic v2 validation, ML risk scoring, multi-stage route screening, P10/P50/P90 cost modeling, SHAP attribution, a LangGraph engineering copilot, and a cryptographically verified Human-in-the-Loop approval gate isolating physical actuation.",
     individualContribution: {
       summary:
         "Co-owns SHAP explainability, multi-route economic interpretation (P10/P50/P90 uncertainty), and strict architectural separation between quantitative attribution and agentic advisory synthesis.",
@@ -462,7 +446,7 @@ export const FLAGSHIP_CASE_STUDIES: readonly FlagshipCaseStudy[] = [
         "Multidisciplinary graduation team: Ali & Roya (SHAP explainability, cost interpretation, agent layer), Hadidi (backend infrastructure), Rana & Hesham (ML risk modeling), Ahmed & Aya (unit process & techno-economic modeling), Nada & Rana (route recommendation), and Ahmed & Nada (ESP32 hardware skid).",
     },
     architectureSummary:
-      "PW-ADAPT decouples domain contracts (`app/domain/interfaces/`) from ML runtimes and hardware controllers. In Architecture-v1, all API contracts, LangGraph supervisor paths, fault-isolation boundaries, and approval-token verifications run against deterministic synthetic mock adapters until each subsystem's laboratory-calibrated adapter is integrated.",
+      "PetroNarm AI decouples domain contracts (`app/domain/interfaces/`) from ML runtimes and hardware controllers. In Architecture-v1, all API contracts, LangGraph supervisor paths, fault-isolation boundaries, and approval-token verifications run against deterministic synthetic mock adapters until each subsystem's laboratory-calibrated adapter is integrated.",
     architectureHighlights: [
       {
         title: "Hexagonal Ports-and-Adapters Core",
@@ -512,7 +496,7 @@ export const FLAGSHIP_CASE_STUDIES: readonly FlagshipCaseStudy[] = [
         label: "Architecture-v1 Software Skeleton",
         value: "22 / 22 skeleton tests",
         context:
-          "Reported skeleton suite + 11 end-to-end evaluation scenarios in PW-ADAPT repo (`tests/test_skeleton.py`, `tests/test_evaluation_scenarios.py`)",
+          "Reported skeleton suite + 11 end-to-end evaluation scenarios in PetroNarm AI (`tests/test_skeleton.py`, `tests/test_evaluation_scenarios.py`)",
       },
       {
         label: "Unified Dataset Assembly",
@@ -524,7 +508,7 @@ export const FLAGSHIP_CASE_STUDIES: readonly FlagshipCaseStudy[] = [
         label: "Isolated Agent Tools",
         value: "8 typed tools",
         context:
-          "Verified in PW-ADAPT README (`get_sample`, `predict_risk`, `get_shap_explanation`, `search_valid_routes`, `estimate_route_cost`, etc.)",
+          "Verified in PetroNarm AI architecture documentation (`get_sample`, `predict_risk`, `get_shap_explanation`, `search_valid_routes`, `estimate_route_cost`, etc.)",
       },
       {
         label: "Industrial Validation Status",
@@ -534,7 +518,7 @@ export const FLAGSHIP_CASE_STUDIES: readonly FlagshipCaseStudy[] = [
       },
     ],
     resultsCaveat:
-      "Scientific & Safety Disclaimer: All predictions, removal efficiencies, cost curves, and hardware commands in PW-ADAPT Architecture-v1 currently use synthetic mock adapters for software contract and safety-gate verification. Physical hardware and industrial models are not yet validated.",
+      "Scientific & Safety Disclaimer: All predictions, removal efficiencies, cost curves, and hardware commands in PetroNarm AI Architecture-v1 currently use synthetic mock adapters for software contract and safety-gate verification. Physical hardware and industrial models are not yet validated.",
     statusMatrix: [
       {
         component: "FastAPI REST API, Pydantic v2 schemas & Hexagonal Ports",

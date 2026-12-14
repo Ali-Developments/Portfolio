@@ -216,7 +216,7 @@ export const TIMELINE_ENTRIES: readonly ExperienceEntry[] = [
     summary:
       "Undergraduate specialization in Artificial Intelligence Engineering (CGPA: 3.50 / 4.00) with graduation work in cyber-physical produced water AI systems.",
     highlights: [
-      "Graduation research: PW-ADAPT (PetroNarm AI) — hexagonal cyber-physical decision support combining SHAP explainability, cost modeling, and human-gated advisory orchestration.",
+      "Graduation research: PetroNarm AI — hexagonal cyber-physical decision support combining SHAP explainability, cost modeling, and human-gated advisory orchestration.",
       "Academic and graduate study interests: Agentic AI, autonomous intelligent systems, LLM reliability, and multi-objective optimization.",
     ],
   },

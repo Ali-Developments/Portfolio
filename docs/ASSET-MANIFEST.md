@@ -23,12 +23,9 @@ Both project demos were transcoded with FFmpeg 8.1.1 (H.264 High L4.1, standard 
 - **Combined Video Weight:** `26.02 MB` across two files (each `< 20 MB`, safely under GitHub's 50 MB warning / 100 MB hard limit, Cloudflare Pages' 25 MB single-asset limit, and Vercel's 100 MB static limit).
 - **Future Scaling Path:** If more demo videos are added or high public egress occurs, migrate the MP4 files to **Cloudflare R2** (free tier: 10 GB storage, \$0 egress) by changing only `localVideoSrc` in `config/case-studies.ts`—keeping `VideoDemoModal` unchanged.
 
-## 3. Official Google Drive Fallback Mirrors
+## 3. Historical Video Provenance (Not Linked in Public UI)
 
-| Project | URL | Verified Status |
-| :--- | :--- | :--- |
-| **DevSim AI** | `https://drive.google.com/file/d/12GMMNre1SPadZqyz4x2iAThTlSGAyhfJ/view?usp=sharing` | HTTP 200 anonymously (linked as `Drive Mirror` inside `VideoDemoModal`) |
-| **StudentOps AI** | `https://drive.google.com/file/d/1NhXFKyRaMPGO0wUmUAmx6WtUJDjVK5E4/view?usp=sharing` | HTTP 200 anonymously (linked as `Drive Mirror` inside `VideoDemoModal`) |
+External Google Drive links were removed from the public UI and `VideoDemoModal` so visitors remain inside the native HTML5 video player with zero external redirects. Original unoptimized source videos remain stored locally outside Git (`devsim-demo.mp4`, `StudentOps_AI_LinkedIn_Final.mp4`).
 
 ## 4. Private & Excluded Assets (Never Committed)
 

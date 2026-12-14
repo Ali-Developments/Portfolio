@@ -98,27 +98,6 @@ export function ProjectEditorialBody({
                 </span>
               ))}
             </div>
-
-            <div className="action-row" style={{ marginTop: "28px" }}>
-              {hasNativeVideo && (
-                <button
-                  type="button"
-                  className="btn-primary"
-                  aria-haspopup="dialog"
-                  onClick={(e) => openModal(e.currentTarget)}
-                >
-                  Watch Demo
-                </button>
-              )}
-              <a
-                href={study.repoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={hasNativeVideo ? "btn-secondary" : "btn-primary"}
-              >
-                GitHub
-              </a>
-            </div>
           </div>
         </section>
 
@@ -153,7 +132,6 @@ export function ProjectEditorialBody({
           projectName={study.name}
           videoSrc={study.localVideoSrc}
           posterSrc={study.demoThumbnailSrc}
-          externalFallbackUrl={study.demoVideoUrl}
           onClose={closeModal}
         />
       )}

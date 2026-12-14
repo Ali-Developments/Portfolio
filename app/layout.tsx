@@ -33,7 +33,6 @@ export const metadata: Metadata = {
     "DevSim AI",
     "StudentOps AI",
     "PetroNarm AI",
-    "PW-ADAPT",
   ],
   openGraph: {
     title: "Ali Mostafa — AI Engineer | Agentic AI & Intelligent Systems",

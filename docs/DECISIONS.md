@@ -77,3 +77,8 @@
 - **Alternatives Considered:** Keeping external Google Drive links only, or provisioning Cloudflare R2 immediately.
 - **Trade-offs:** Combined repo weight increases by `26.02 MB`, which fits cleanly inside GitHub (`< 50 MB` warning / `< 100 MB` limit), Cloudflare Pages (`< 25 MB`/file), and Vercel static limits with zero extra infrastructure or paid services. If additional demos or high traffic are added later, moving only the MP4 URLs to Cloudflare R2 (10 GB free storage, \$0 egress) requires changing just `localVideoSrc` in `config/case-studies.ts`.
 - **Approval Status:** Implemented locally on `feature/phase-2-portfolio-experience` and verified in live desktop & mobile Chrome (not pushed or deployed).
+
+## DEC-013: Final Public Content & UI Simplification (Exclusive PetroNarm AI Branding, Thumbnail-Only Demo Trigger, No Private Repo Links)
+- **Decision:** Standardize all public-facing branding on `PetroNarm AI` (removing `PW-ADAPT` from visible UI, metadata, and `/resume`), remove standalone `Watch Demo` buttons, Google Drive Mirror links, and private GitHub repository links from all three project pages (along with empty `.action-row` containers), while preserving the clickable 16:9 project thumbnails, native lazy-loaded HTML5 video modals, and personal GitHub profile links on `/contact` and `/resume`.
+- **Reason:** Prevents dead/404 links to private repositories, eliminates redundant demo buttons and external video redirects, and establishes crisp, consistent product branding across every route.
+- **Approval Status:** Implemented locally on `feature/phase-2-portfolio-experience` and verified across all routes in live Chrome (awaiting visual approval before push/merge).
