@@ -1,8 +1,8 @@
 import { isIP } from "node:net";
-import type { AskAliErrorCode } from "../ask-ali/contract.ts";
+import { detectMessageLanguage, type AskAliErrorCode } from "../ask-ali/contract.ts";
 import { validate, workflow } from "./graph.ts";
 import type { Evidence } from "./knowledge.ts";
-import { boundedText, limits, type Providers } from "./providers.ts";
+import { boundedText, limits, ProviderHttpError, type Providers } from "./providers.ts";
 import { guardRouter } from "./guard-router.ts";
 import { routerAdapter } from "./router.ts";
 import { emit } from "./telemetry.ts";
@@ -28,17 +28,39 @@ const TRACING_ENV_KEYS = [
   "LANGCHAIN_TRACING",
 ] as const;
 
-function json(data: unknown, status = 200) {
+function json(data: unknown, status = 200, retryAfterSeconds?: number) {
   const headers = new Headers({ "Cache-Control": "private, no-store" });
-  if (status === 429) headers.set("Retry-After", "60");
+  if (status === 429) headers.set("Retry-After", String(retryAfterSeconds ?? 60));
   return Response.json(data, { status, headers });
 }
 
-function fail(status: number, code: AskAliErrorCode) {
-  const message = status === 429 ? "Please wait a minute before trying again."
-    : status < 500 ? "Please send a shorter, valid question."
-    : "Canalix is temporarily unavailable. You can still explore Ali’s portfolio.";
-  return json({ error: { code, message, retryable: status >= 500 || status === 429 } }, status);
+function parseRetrySeconds(header: string | null): number {
+  if (!header) return 60;
+  const sec = /^\d+(?:\.\d+)?$/.test(header.trim())
+    ? Math.ceil(Number(header.trim()))
+    : Math.ceil((Date.parse(header) - Date.now()) / 1000);
+  return Number.isFinite(sec) ? Math.max(1, Math.min(sec, 120)) : 60;
+}
+
+function fail(status: number, code: AskAliErrorCode, lang: "en" | "ar" = "en", retryAfterSeconds?: number) {
+  const ar = lang === "ar";
+  const wait = retryAfterSeconds ?? 60;
+  const message = status === 429
+    ? (ar ? `يرجى الانتظار ${wait} ثانية قبل إرسال سؤال آخر.` : `Please wait ${wait} seconds before sending another question.`)
+    : status === 504
+      ? (ar ? "استغرق الطلب وقتًا أطول من المعتاد. يرجى المحاولة مرة أخرى." : "The request took too long to complete. Please try again.")
+      : status < 500
+        ? (ar ? "يرجى إرسال سؤال صحيح وأقصر." : "Please send a shorter, valid question.")
+        : (ar ? "كاناليكس غير متاح مؤقتًا. يمكنك تصفح ملف علي ومشاريعه الآن." : "Canalix is temporarily unavailable. You can still explore Ali’s portfolio.");
+  const payload = {
+    error: {
+      code,
+      message,
+      retryable: status >= 500 || status === 429,
+      ...(status === 429 ? { retryAfterSeconds: wait } : {}),
+    },
+  };
+  return json(payload, status, wait);
 }
 
 function isSameOriginRequest(request: Request): boolean {
@@ -123,11 +145,12 @@ export function gateway(corpus: Evidence[], env: NodeJS.ProcessEnv, factory?: Fa
     const started = Date.now();
     let signal = request.signal;
     let stage: AskAliErrorCode = "PROVIDER_UNAVAILABLE";
+    let lang: "en" | "ar" = "en";
     try {
       // LangChain can enable tracing via environment variables. Keep requests local.
       if (isTracingEnabled(env)) {
         emit(env, { event: "request", status: 503, code: stage, latencyMs: Date.now() - started });
-        return fail(503, stage);
+        return fail(503, stage, lang);
       }
       const budget = limits(env);
       signal = AbortSignal.any([request.signal, AbortSignal.timeout(budget.timeout)]);
@@ -138,15 +161,19 @@ export function gateway(corpus: Evidence[], env: NodeJS.ProcessEnv, factory?: Fa
         const status = signal.aborted ? 504 : 400;
         const code: AskAliErrorCode = signal.aborted ? "TIMEOUT" : "INVALID_INPUT";
         emit(env, { event: "request", status, code, latencyMs: Date.now() - started });
-        return fail(status, code);
+        return fail(status, code, lang);
       }
-      if (!validate(raw, budget)) {
+      const valid = validate(raw, budget);
+      if (!valid) {
         emit(env, { event: "request", status: 400, code: "INVALID_INPUT", latencyMs: Date.now() - started });
-        return fail(400, "INVALID_INPUT");
+        return fail(400, "INVALID_INPUT", lang);
       }
+      lang = valid.localeHint === "ar" || valid.localeHint === "en"
+        ? valid.localeHint
+        : detectMessageLanguage(valid.message);
       if (!corpus.length) {
         emit(env, { event: "request", status: 503, code: "PROVIDER_UNAVAILABLE", latencyMs: Date.now() - started });
-        return fail(503, "PROVIDER_UNAVAILABLE");
+        return fail(503, "PROVIDER_UNAVAILABLE", lang);
       }
       stage = "GUARD_UNAVAILABLE";
       const guard = factory ? null : bindGuard(signal);
@@ -171,12 +198,17 @@ export function gateway(corpus: Evidence[], env: NodeJS.ProcessEnv, factory?: Fa
         return json(state.final);
       }
       emit(env, { event: "request", status: 400, code: "INVALID_INPUT", latencyMs: Date.now() - started });
-      return fail(400, "INVALID_INPUT");
-    } catch {
+      return fail(400, "INVALID_INPUT", lang);
+    } catch (error) {
+      if (!signal.aborted && error instanceof ProviderHttpError && error.status === 429) {
+        const retrySec = parseRetrySeconds(error.retryAfter);
+        emit(env, { event: "request", status: 429, code: "RATE_LIMITED", latencyMs: Date.now() - started });
+        return fail(429, "RATE_LIMITED", lang, retrySec);
+      }
       const status = signal.aborted ? 504 : 503;
       const code: AskAliErrorCode = signal.aborted ? "TIMEOUT" : stage;
       emit(env, { event: "request", status, code, latencyMs: Date.now() - started });
-      return fail(status, code);
+      return fail(status, code, lang);
     } finally {
       inFlight--;
     }

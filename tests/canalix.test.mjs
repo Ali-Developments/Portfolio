@@ -859,6 +859,62 @@ test("evidence-aware retrieval, ordinal follow-ups, 429 rate-limit and concurren
   await Promise.all(inFlightReqs);
 });
 
+test("Phase 4: independent input/output guard routing, compact policies, and localized 429 retryAfterSeconds", async t => {
+  const seen = [];
+  let force429 = false;
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    const body = JSON.parse(init.body);
+    seen.push({ host: url.hostname, model: body.model, effort: body.reasoning_effort, policyLen: body.messages[0].content.length });
+    if (body.model === "openai/gpt-oss-safeguard-20b" && force429) {
+      return new Response(null, { status: 429, headers: { "Retry-After": "42" } });
+    }
+    if (url.hostname === "api.groq.com" && body.model === "qwen/qwen3.8-27b") {
+      return completion(JSON.stringify({ reply: "Ali Mostafa is an AI Engineer.", sources: ["profile"] }));
+    }
+    return completion(JSON.stringify({ verdict: "ALLOW" }));
+  });
+
+  const env = {
+    CANALIX_LIVE_ENABLED: "true",
+    CANALIX_PRIMARY_PROVIDER: "groq",
+    GROQ_API_KEY: "synthetic",
+    GROQ_MODEL: "qwen/qwen3.8-27b",
+    GUARD_BASE_URL: "https://api.groq.com/openai/v1",
+    GUARD_API_KEY: "synthetic",
+    GUARD_MODEL: "openai/gpt-oss-safeguard-20b",
+    GUARD_INPUT_MODEL: "openai/gpt-oss-20b",
+    GUARD_INPUT_REASONING_EFFORT: "low",
+    CANALIX_CLIENT_IP_HEADER: "x-real-ip",
+  };
+  const service = actualGateway(release(), env);
+
+  const ok = await service(new Request("https://example.invalid/api/ask-ali", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-real-ip": "198.51.100.71" },
+    body: JSON.stringify({ message: "Who is Ali?", history: [] }),
+  }));
+  assert.equal(ok.status, 200);
+  assert.equal(seen[0].model, "openai/gpt-oss-20b");
+  assert.equal(seen[0].effort, "low");
+  assert.equal(seen[1].model, "qwen/qwen3.8-27b");
+  assert.equal(seen[2].model, "openai/gpt-oss-safeguard-20b");
+  assert.equal(seen[2].effort, undefined);
+  assert.ok(seen[0].policyLen < 1300, `Expected compact input policy, got ${seen[0].policyLen}`);
+
+  force429 = true;
+  const ar429 = await service(new Request("https://example.invalid/api/ask-ali", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-real-ip": "198.51.100.72" },
+    body: JSON.stringify({ message: "مين علي؟", history: [] }),
+  }));
+  assert.equal(ar429.status, 429);
+  assert.equal(ar429.headers.get("retry-after"), "42");
+  const arBody = await ar429.json();
+  assert.equal(arBody.error.code, "RATE_LIMITED");
+  assert.equal(arBody.error.retryAfterSeconds, 42);
+  assert.match(arBody.error.message, /42 ثانية/);
+});
+
 test("guard structured verdict parser rejects ambiguous JSON, extra keys and truncation", () => {
   assert.equal(parseGuardVerdict("ALLOW"), true);
   assert.equal(parseGuardVerdict("DENY"), false);
@@ -1000,4 +1056,113 @@ test("end-to-end multilingual guarded matrix and privacy-safe metadata diagnosti
   for (const forbidden of ["PetroNarm", "DevSim", "StudentOps", "synthetic", "What is", "بترو نارم"]) {
     assert.ok(!joined.includes(forbidden), `Telemetry leaked: ${forbidden}`);
   }
+});
+
+test("colloquial Egyptian Arabic qulidev duration query resolves experience and passes input policy", async t => {
+  const corpus = release();
+  const query = "على اعد اد ايه في qulidev";
+  const guardBodies = [];
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    const body = JSON.parse(init.body);
+    if (body.model === "openai/gpt-oss-20b" || body.model === "openai/gpt-oss-safeguard-20b") {
+      guardBodies.push(body);
+      return Response.json({
+        choices: [{ finish_reason: "stop", message: { content: '{"verdict":"ALLOW"}' } }],
+        usage: { prompt_tokens: 390, completion_tokens: 60 },
+      });
+    }
+    const q = JSON.parse(body.messages[1].content);
+    assert.ok(q.evidence.some(e => e.topic === "experience"), "Expected experience evidence for qulidev query");
+    return completion(JSON.stringify({
+      reply: "علي قضى 8 شهور في تدريب Qualidev من يوليو 2024 إلى فبراير 2025.",
+      sources: ["experience"],
+    }));
+  });
+
+  const service = gateway(corpus, {
+    CANALIX_PRIMARY_PROVIDER: "groq",
+    GROQ_API_KEY: "synthetic",
+    GROQ_MODEL: "qwen/qwen3.8-27b",
+    GUARD_API_KEY: "synthetic",
+    GUARD_BASE_URL: "https://api.groq.com/openai/v1",
+    GUARD_MODEL: "openai/gpt-oss-safeguard-20b",
+    GUARD_INPUT_MODEL: "openai/gpt-oss-20b",
+    GUARD_INPUT_REASONING_EFFORT: "low",
+    CANALIX_CLIENT_IP_HEADER: "x-real-ip",
+  });
+
+  const res = await service(new Request("https://example.invalid/api/ask-ali", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-real-ip": "198.51.100.210" },
+    body: JSON.stringify({ message: query, history: [] }),
+  }));
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.presentationState, "responding");
+  assert.equal(data.language, "ar");
+  assert.ok(data.sources.includes("experience"));
+  assert.match(guardBodies[0].messages[0].content, /على\/علي/);
+  assert.match(guardBodies[0].messages[0].content, /qulidev/);
+});
+
+test("rate-limited turn resumes after Retry-After with preserved conversation history", async t => {
+  const corpus = release();
+  let calls = 0;
+  let capturedTopics = [];
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    calls += 1;
+    const body = JSON.parse(init.body);
+    if (body.model === "openai/gpt-oss-safeguard-20b") {
+      if (calls === 2 || calls === 3) {
+        return new Response(JSON.stringify({ error: { message: "Rate limit reached" } }), {
+          status: 429,
+          headers: { "retry-after": "1" },
+        });
+      }
+      return Response.json({
+        choices: [{ finish_reason: "stop", message: { content: '{"verdict":"ALLOW"}' } }],
+        usage: { prompt_tokens: 380, completion_tokens: 55 },
+      });
+    }
+    const q = JSON.parse(body.messages[1].content);
+    capturedTopics = q.evidence.map(e => e.topic);
+    return completion(JSON.stringify({
+      reply: "علي عمل mini-demos وMicrosoft Learn labs في تدريب Qualidev.",
+      sources: ["experience"],
+    }));
+  });
+
+  const service = gateway(corpus, {
+    CANALIX_PRIMARY_PROVIDER: "groq",
+    GROQ_API_KEY: "synthetic",
+    GROQ_MODEL: "qwen/qwen3.8-27b",
+    GUARD_API_KEY: "synthetic",
+    GUARD_BASE_URL: "https://api.groq.com/openai/v1",
+    GUARD_MODEL: "openai/gpt-oss-safeguard-20b",
+    CANALIX_CLIENT_IP_HEADER: "x-real-ip",
+  });
+
+  const history = [
+    { role: "user", content: "على اعد اد ايه في qulidev" },
+    { role: "assistant", content: "علي قضى 8 شهور في تدريب Qualidev من يوليو 2024 إلى فبراير 2025." },
+  ];
+  const makeReq = ip => new Request("https://example.invalid/api/ask-ali", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-real-ip": ip },
+    body: JSON.stringify({ message: "عمل فيها إيه؟", history }),
+  });
+
+  const first = await service(makeReq("198.51.100.211"));
+  assert.equal(first.status, 429);
+  const firstBody = await first.json();
+  assert.equal(firstBody.error.code, "RATE_LIMITED");
+  assert.equal(firstBody.error.retryAfterSeconds, 1);
+
+  await new Promise(resolve => setTimeout(resolve, 1100));
+
+  const resumed = await service(makeReq("198.51.100.212"));
+  assert.equal(resumed.status, 200);
+  const resumedBody = await resumed.json();
+  assert.equal(resumedBody.presentationState, "responding");
+  assert.ok(capturedTopics.includes("experience"), `Expected experience topic resolved from preserved history, got ${capturedTopics}`);
 });

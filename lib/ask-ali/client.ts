@@ -11,11 +11,18 @@ export const ACTIVE_ASK_ALI_TRANSPORT: AskAliResponse["mode"] | "api" = "api";
 export class AskAliClientError extends Error {
   readonly code: AskAliErrorPayload["error"]["code"];
   readonly retryable: boolean;
+  readonly retryAfterSeconds?: number;
 
-  constructor(code: AskAliClientError["code"], message: string, retryable: boolean) {
+  constructor(
+    code: AskAliClientError["code"],
+    message: string,
+    retryable: boolean,
+    retryAfterSeconds?: number,
+  ) {
     super(message);
     this.code = code;
     this.retryable = retryable;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -63,7 +70,12 @@ export async function postAskAliApi(
         parsed?.error?.message ??
         "Ask Ali is temporarily unavailable. Please try again in a moment.";
       const retryable = parsed?.error?.retryable ?? response.status >= 500;
-      throw new AskAliClientError(code, message, retryable);
+      const headerRetry = Number(response.headers.get("retry-after"));
+      const retryAfterSeconds = parsed?.error?.retryAfterSeconds ??
+        (response.status === 429 && Number.isFinite(headerRetry) && headerRetry > 0
+          ? Math.ceil(headerRetry)
+          : undefined);
+      throw new AskAliClientError(code, message, retryable, retryAfterSeconds);
     }
 
     const data = (await response.json()) as Partial<AskAliResponse>;
