@@ -1,7 +1,7 @@
 import type { DestinationId } from "@/config/destinations";
 
 /**
- * Phase 7 — Midnight Intelligence: System Awakening
+ * Phase 7 — Midnight Intelligence: System Awakening (Refined Motion Pass)
  *
  * Centralized storyboard timings, stagger order, and zero-allocation
  * numeric channels mutated by GSAP and read inside R3F useFrame loops.
@@ -29,19 +29,25 @@ export const NODE_AWAKENING_ORDER: readonly DestinationId[] = [
 export interface AwakeningChannels {
   /** Scene 1: restrained Ice Blue center point of light (0 -> 1 -> 0) */
   signalGlow: number;
-  /** Scene 2: Canalix shell emergence (0 -> 1) */
+  /** Scene 2: directional & ambient lighting reveal on Canalix's silver shell (0 -> 1) */
+  lightReveal: number;
+  /** Scene 2: subtle Canalix breathing settle (0.94 -> 1.0, never tiny-to-large) */
   coreScale: number;
   /** Scene 2: Canalix eyes opening from slumber (0.02 -> 1) */
   eyeOpen: number;
-  /** Scene 2: subtle silver-surface reflection sweep (0 -> 1 -> 0) */
+  /** Scene 2: Canalix eye luminance ignition (0 -> 1) */
+  eyeGlow: number;
+  /** Scene 2: subtle silver-surface rim reflection sweep (0 -> 1 -> 0) */
   shellGlint: number;
-  /** Scene 2-3: expanding circular Ice Blue energy pulse (0 -> 1) */
+  /** Scene 2-3: thin luminous Ice Blue expanding wave radius (0 -> 1) */
   pulseRadius: number;
-  /** Scene 2-3: expanding pulse opacity (0 -> 0.52 -> 0) */
+  /** Scene 2-3: thin luminous Ice Blue expanding wave opacity (0 -> 0.85 -> 0) */
   pulseOpacity: number;
-  /** Scene 3: connecting SignalStreams reveal (0 -> 1) */
+  /** Scene 3: six outward radial energy signals from Canalix -> each orbit index (0 -> 1) */
+  spokeProgress: [number, number, number, number, number, number];
+  /** Scene 3: ambient inter-node SignalStreams reveal (0 -> 1) */
   signalsReveal: number;
-  /** Scene 3-4: camera pullback progress from Canalix close-up to resting view (0 -> 1) */
+  /** Continuous cinematic camera pullback from Canalix close-up to resting view (0 -> 1) */
   cameraPullback: number;
   /** True once the introduction completes or is skipped */
   completed: boolean;
@@ -50,11 +56,14 @@ export interface AwakeningChannels {
 export function createInitialAwakeningChannels(): AwakeningChannels {
   return {
     signalGlow: 0,
-    coreScale: 0,
+    lightReveal: 0,
+    coreScale: 0.94,
     eyeOpen: 0.02,
+    eyeGlow: 0,
     shellGlint: 0,
-    pulseRadius: 0.12,
+    pulseRadius: 0.06,
     pulseOpacity: 0,
+    spokeProgress: [0, 0, 0, 0, 0, 0],
     signalsReveal: 0,
     cameraPullback: 0,
     completed: false,
@@ -64,11 +73,14 @@ export function createInitialAwakeningChannels(): AwakeningChannels {
 export function createRestingAwakeningChannels(): AwakeningChannels {
   return {
     signalGlow: 0,
+    lightReveal: 1,
     coreScale: 1,
     eyeOpen: 1,
+    eyeGlow: 1,
     shellGlint: 0,
     pulseRadius: 1,
     pulseOpacity: 0,
+    spokeProgress: [1, 1, 1, 1, 1, 1],
     signalsReveal: 1,
     cameraPullback: 1,
     completed: true,
@@ -77,11 +89,19 @@ export function createRestingAwakeningChannels(): AwakeningChannels {
 
 export function snapAwakeningToRest(target: AwakeningChannels): void {
   target.signalGlow = 0;
+  target.lightReveal = 1;
   target.coreScale = 1;
   target.eyeOpen = 1;
+  target.eyeGlow = 1;
   target.shellGlint = 0;
   target.pulseRadius = 1;
   target.pulseOpacity = 0;
+  target.spokeProgress[0] = 1;
+  target.spokeProgress[1] = 1;
+  target.spokeProgress[2] = 1;
+  target.spokeProgress[3] = 1;
+  target.spokeProgress[4] = 1;
+  target.spokeProgress[5] = 1;
   target.signalsReveal = 1;
   target.cameraPullback = 1;
   target.completed = true;
@@ -100,4 +120,3 @@ export function shouldPlaySystemAwakening(input: AwakeningPolicyInput): boolean 
   }
   return !input.sessionPlayed;
 }
-

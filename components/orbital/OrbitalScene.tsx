@@ -158,103 +158,117 @@ export function OrbitalScene({
         },
       });
 
-      // Scene 1 — The Signal (0.0 – 0.6s)
+      // Scene 1 — The Signal (0.0 – 0.6s): Ice Blue center glow ignites
       tl.call(() => onAwakeningPhase?.("signal"), undefined, 0);
       tl.to(
         ch,
         {
-          signalGlow: 1,
-          duration: 0.45,
+          signalGlow: 0.9,
+          duration: 0.42,
           ease: "power2.out",
         },
-        AWAKENING_PHASES.signal.start,
-      );
-      tl.to(
-        ch,
-        {
-          pulseRadius: 0.34,
-          pulseOpacity: 0.38,
-          duration: 0.35,
-          ease: "power2.out",
-        },
-        0.22,
+        0,
       );
 
-      // Scene 2 — Canalix Awakens (0.6 – 1.3s)
+      // Scene 2 — Canalix Awakens (0.25 – 1.25s, overlapping smoothly with Scene 1):
+      // Reveal silver shell via directional lighting sweep, then ignite & open eyes
       tl.call(() => onAwakeningPhase?.("canalix"), undefined, AWAKENING_PHASES.canalix.start);
       tl.to(
         ch,
         {
+          lightReveal: 1,
           coreScale: 1,
-          duration: 0.52,
-          ease: "power3.out",
-        },
-        0.6,
-      );
-      tl.to(
-        ch,
-        {
-          eyeOpen: 1,
-          duration: 0.38,
+          duration: 0.95,
           ease: "power2.out",
         },
-        0.82,
+        0.22,
       );
       tl.to(
         ch,
         {
           shellGlint: 1,
-          duration: 0.28,
+          duration: 0.34,
           ease: "power2.inOut",
         },
-        0.92,
+        0.52,
       );
       tl.to(
         ch,
         {
           shellGlint: 0,
-          duration: 0.24,
+          duration: 0.34,
           ease: "power2.out",
         },
-        1.16,
+        0.86,
       );
       tl.to(
         ch,
         {
-          pulseRadius: 0.56,
-          pulseOpacity: 0.52,
-          duration: 0.26,
+          eyeGlow: 1,
+          eyeOpen: 1,
+          duration: 0.42,
           ease: "power2.out",
         },
-        1.08,
+        0.58,
       );
 
-      // Scene 3 — Network Formation (1.3 – 2.4s)
-      tl.call(() => onAwakeningPhase?.("network"), undefined, AWAKENING_PHASES.network.start);
-      tl.to(
-        ch,
-        {
-          pulseRadius: 1.15,
-          pulseOpacity: 0,
-          signalGlow: 0.26,
-          duration: 0.95,
-          ease: "power2.out",
-        },
-        1.3,
-      );
+      // One continuous cinematic camera pullback across the entire awakening (0.45 – 3.15s)
       tl.to(
         ch,
         {
           cameraPullback: 1,
-          duration: 1.85,
-          ease: "power3.inOut",
+          duration: 2.7,
+          ease: "power2.inOut",
         },
-        1.32,
+        0.45,
       );
 
+      // Thin luminous Ice Blue circular wavefront expanding outward & dissipating naturally
+      tl.to(
+        ch,
+        {
+          pulseOpacity: 0.86,
+          duration: 0.24,
+          ease: "power2.out",
+        },
+        0.88,
+      );
+      tl.to(
+        ch,
+        {
+          pulseRadius: 0.96,
+          duration: 1.38,
+          ease: "power2.out",
+        },
+        0.88,
+      );
+      tl.to(
+        ch,
+        {
+          pulseOpacity: 0,
+          duration: 0.65,
+          ease: "power2.in",
+        },
+        1.62,
+      );
+
+      // Scene 3 — Network Formation (1.05 – 2.45s, overlapping seamlessly):
+      // Outward energy signals travel from Canalix to each of the 6 nodes,
+      // progressively drawing each orbit and igniting its destination node on arrival
+      tl.call(() => onAwakeningPhase?.("network"), undefined, AWAKENING_PHASES.network.start);
       NODE_AWAKENING_ORDER.forEach((destId, orderIdx) => {
         const orbitIdx = ORBITS.findIndex((o) => o.destinationId === destId);
         if (orbitIdx < 0) return;
+        const startAt = 1.02 + orderIdx * 0.095;
+        tl.to(
+          ch.spokeProgress,
+          {
+            [orbitIdx]: 1,
+            duration: 0.56,
+            ease: "power2.out",
+          },
+          startAt,
+        );
         tl.to(
           drawProgressRefs[orbitIdx],
           {
@@ -262,16 +276,16 @@ export function OrbitalScene({
             duration: 0.72,
             ease: "power2.inOut",
           },
-          1.32 + orderIdx * 0.08,
+          startAt + 0.14,
         );
         tl.to(
           nodeRevealRefs[orbitIdx],
           {
             current: 1,
-            duration: 0.42,
-            ease: "back.out(1.35)",
+            duration: 0.4,
+            ease: "back.out(1.3)",
           },
-          1.62 + orderIdx * 0.09,
+          startAt + 0.42,
         );
       });
 
@@ -279,24 +293,24 @@ export function OrbitalScene({
         signalsRevealRef,
         {
           current: 1,
-          duration: 0.55,
+          duration: 0.62,
           ease: "power2.out",
         },
-        1.85,
+        1.78,
       );
 
-      // Scene 4 — Intelligence in Motion (2.4 – 3.3s)
+      // Scene 4 — Intelligence in Motion (2.45 – 3.3s):
+      // Reveal Ali Mostafa identity, tagline, and controls only in the final transition
       tl.call(() => onAwakeningPhase?.("motion"), undefined, AWAKENING_PHASES.motion.start);
       tl.to(
         ch,
         {
           signalGlow: 0,
-          duration: 0.5,
+          duration: 0.55,
           ease: "power2.out",
         },
-        2.5,
+        2.45,
       );
-      // Ensure timeline finishes cleanly at 3.3s
       tl.set(ch, { completed: true }, AWAKENING_PHASES.motion.end);
 
       return () => {
@@ -540,6 +554,7 @@ export function OrbitalScene({
           nodePositionsRef={nodePositionsRef}
           dimmed={hasFocus}
           revealRef={signalsRevealRef}
+          awakeningRef={awakeningRef}
         />
       </group>
     </>

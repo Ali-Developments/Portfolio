@@ -71,8 +71,8 @@ export function CameraRig({
       isTransitioningRef.current = true;
       controls.enabled = false;
       controls.target.set(0, 0, 0);
-      const closeZ = metrics.tier === "mobile" ? 3.15 : 2.35;
-      camera.position.set(0, 0.05, closeZ);
+      const closeZ = metrics.tier === "mobile" ? 2.85 : 2.05;
+      camera.position.set(0, 0.04, closeZ);
       camera.lookAt(0, 0, 0);
       return () => {
         isTransitioningRef.current = false;
@@ -191,11 +191,11 @@ export function CameraRig({
 
     if (awakeningActive && awakeningRef && !reducedMotion && !selectedId && !coreFocused) {
       const t = awakeningRef.current.cameraPullback;
-      const closeZ = metrics.tier === "mobile" ? 3.15 : 2.35;
+      const closeZ = metrics.tier === "mobile" ? 2.85 : 2.05;
       const [restX, restY, restZ] = metrics.cameraPosition;
-      // Subtle close-up push during Scene 1-2, then smooth pullback into resting homepage camera
+      // Single continuous cinematic pullback from Canalix close-up into resting homepage view
       const z = THREE.MathUtils.lerp(closeZ, restZ, t);
-      const y = THREE.MathUtils.lerp(0.05, restY, t);
+      const y = THREE.MathUtils.lerp(0.04, restY, t);
       const x = THREE.MathUtils.lerp(0, restX, t);
       camera.position.set(x, y, z);
       camera.lookAt(0, 0, 0);

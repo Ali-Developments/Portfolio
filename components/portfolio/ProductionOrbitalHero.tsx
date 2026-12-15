@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -42,8 +42,8 @@ export function ProductionOrbitalHero() {
   const [resetCounter, setResetCounter] = useState(0);
   const [awakeningActive, setAwakeningActive] = useState(false);
   const [awakeningPhase, setAwakeningPhase] = useState<
-    "signal" | "canalix" | "network" | "motion" | "done"
-  >("done");
+    "pending" | "signal" | "canalix" | "network" | "motion" | "done"
+  >("pending");
   const [introSkipped, setIntroSkipped] = useState(false);
 
   const navTimerRef = useRef<number | null>(null);
@@ -51,8 +51,8 @@ export function ProductionOrbitalHero() {
 
   const introChecked = useRef(false);
 
-  // Play Phase 7 System Awakening once per browsing session when WebGL and motion are enabled
-  useEffect(() => {
+  // Establish initial visual state BEFORE first browser paint to eliminate any HUD flash
+  useLayoutEffect(() => {
     if (
       systemReducedMotion ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -282,7 +282,12 @@ export function ProductionOrbitalHero() {
           ? `Entering ${DESTINATION_BY_ID[selectedId].name}.`
           : "Interactive orbital portfolio ready. Select a node, enter Canalix Agent at the center, or open Index.";
 
-  const hudRevealed = !awakeningActive || awakeningPhase === "motion" || awakeningPhase === "done";
+  const hudState =
+    awakeningPhase === "pending"
+      ? "pending"
+      : !awakeningActive || awakeningPhase === "motion" || awakeningPhase === "done"
+        ? "visible"
+        : "hidden";
 
   const coreLabel = useMemo(
     () => ({
@@ -344,7 +349,7 @@ export function ProductionOrbitalHero() {
       {/* Minimal integrated top identity + unobtrusive Index & Resume */}
       <header
         className="orbital-home-header"
-        data-awakening-hud={hudRevealed ? "visible" : "hidden"}
+        data-awakening-hud={hudState}
       >
         <div className="orbital-identity">
           <h1 className="orbital-identity-name">{PROFILE_IDENTITY.name}</h1>
@@ -368,7 +373,7 @@ export function ProductionOrbitalHero() {
       {/* Minimal integrated bottom caption & keyboard-accessible destination strip */}
       <footer
         className="orbital-home-footer"
-        data-awakening-hud={hudRevealed ? "visible" : "hidden"}
+        data-awakening-hud={hudState}
       >
         <div className="orbital-caption">
           <p className="orbital-concept">{PROFILE_IDENTITY.concept}</p>
@@ -397,6 +402,7 @@ export function ProductionOrbitalHero() {
       <nav
         id="orbital-a11y-fallback"
         className="orbital-touch-rail"
+        data-awakening-hud={hudState}
         aria-label="Direct portfolio destinations"
       >
         <Link

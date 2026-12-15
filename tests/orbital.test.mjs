@@ -371,7 +371,10 @@ test("Phase 7 System Awakening storyboard, session policy, skip-snap, and GPU cl
   // Interrupted / skipped animation restores exact resting scene channels
   const ch = createInitialAwakeningChannels();
   assert.equal(ch.completed, false);
-  assert.equal(ch.coreScale, 0);
+  assert.equal(ch.lightReveal, 0);
+  assert.equal(ch.coreScale, 0.94);
+  assert.equal(ch.eyeGlow, 0);
+  assert.deepEqual(ch.spokeProgress, [0, 0, 0, 0, 0, 0]);
   assert.equal(ch.cameraPullback, 0);
   snapAwakeningToRest(ch);
   assert.deepEqual(ch, createRestingAwakeningChannels());
@@ -380,6 +383,8 @@ test("Phase 7 System Awakening storyboard, session policy, skip-snap, and GPU cl
   const coreSrc = readFileSync("components/orbital/CentralCore.tsx", "utf8");
   assert.match(coreSrc, /pulseRingGeometry\.dispose\(\)/);
   assert.match(coreSrc, /pulseRingMaterial\.dispose\(\)/);
+  const sigSrc = readFileSync("components/orbital/SignalStreams.tsx", "utf8");
+  assert.match(sigSrc, /spokePulseMaterial\.dispose\(\)/);
   const sceneSrc = readFileSync("components/orbital/OrbitalScene.tsx", "utf8");
   assert.match(sceneSrc, /tl\.kill\(\)/);
 });

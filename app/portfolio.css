@@ -51,14 +51,27 @@
   transition: opacity 680ms var(--ease-architectural), transform 680ms var(--ease-architectural);
 }
 
+.orbital-home-header[data-awakening-hud="pending"],
 .orbital-home-header[data-awakening-hud="hidden"] {
   opacity: 0;
   transform: translateY(-10px);
 }
 
-.orbital-home-footer[data-awakening-hud="hidden"] {
+.orbital-home-footer[data-awakening-hud="pending"],
+.orbital-home-footer[data-awakening-hud="hidden"],
+.orbital-touch-rail[data-awakening-hud="pending"],
+.orbital-touch-rail[data-awakening-hud="hidden"] {
   opacity: 0;
   transform: translateY(10px);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbital-home-header[data-awakening-hud="pending"],
+  .orbital-home-footer[data-awakening-hud="pending"] {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .orbital-home-footer {
