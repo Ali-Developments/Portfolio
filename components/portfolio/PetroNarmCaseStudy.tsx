@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { FlagshipCaseStudy } from "@/config/case-studies";
+import { SocialIconLink } from "@/components/icons/SocialIconLink";
 import { VideoDemoModal } from "@/components/portfolio/VideoDemoModal";
 
 interface PetroNarmCaseStudyProps {
@@ -137,6 +138,30 @@ export function PetroNarmCaseStudy({
               <span className="petro-status-dot" aria-hidden="true" />
               {study.statusLabel}
             </span>
+
+            <nav
+              className="petro-social-row"
+              aria-label="PetroNarm AI LinkedIn company page and social posts"
+            >
+              <SocialIconLink
+                platform="linkedin"
+                href="https://www.linkedin.com/company/petronarm-ai/home/"
+                label="PetroNarm AI on LinkedIn (Company Page)"
+                tooltip="PetroNarm AI — Official LinkedIn Company Page"
+              />
+              <SocialIconLink
+                platform="facebook"
+                href="https://www.facebook.com/share/p/18GLqJYpGR/"
+                label="PetroNarm AI announcement post on Facebook"
+                tooltip="PetroNarm AI — Facebook Announcement Post"
+              />
+              <SocialIconLink
+                platform="instagram"
+                href="https://www.instagram.com/p/Dgk7xSjN4o0/?utm_source=ig_web_copy_link&avpt=MzRlODBiNWFlZA=="
+                label="PetroNarm AI feature post on Instagram"
+                tooltip="PetroNarm AI — Instagram Feature Post"
+              />
+            </nav>
           </div>
         </div>
 

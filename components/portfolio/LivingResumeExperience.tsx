@@ -20,6 +20,8 @@ import {
   type ExperienceEntry,
 } from "@/config/portfolio-data";
 import { VideoDemoModal } from "@/components/portfolio/VideoDemoModal";
+import { SocialIconLink } from "@/components/icons/SocialIconLink";
+import { TechnologyBadge } from "@/components/icons/TechnologyIcon";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -172,41 +174,48 @@ export function LivingResumeExperience() {
                 cyber-physical decision support, and technical education.
               </p>
 
-              <div className="resume-hero-links" data-resume-hero>
-                <a
+              <nav
+                className="resume-hero-links resume-contact-icon-row"
+                data-resume-hero
+                aria-label="Professional contact and profile links"
+              >
+                <SocialIconLink
+                  platform="email"
                   href={`mailto:${PROFILE_IDENTITY.email}`}
-                  className="resume-contact-chip"
-                >
-                  {PROFILE_IDENTITY.email}
-                </a>
-                <a
+                  label={`Email Ali Mostafa (${PROFILE_IDENTITY.email})`}
+                  tooltip={PROFILE_IDENTITY.email}
+                />
+                <SocialIconLink
+                  platform="linkedin"
                   href={PROFILE_IDENTITY.linkedinUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="resume-contact-chip"
-                >
-                  LinkedIn
-                </a>
-                <a
+                  label="Ali Mostafa on LinkedIn"
+                  tooltip="LinkedIn — Ali Mostafa"
+                />
+                <SocialIconLink
+                  platform="github"
                   href={PROFILE_IDENTITY.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="resume-contact-chip"
-                >
-                  GitHub
-                </a>
-                <a
+                  label="Ali Mostafa on GitHub"
+                  tooltip="GitHub — Ali-Developments"
+                />
+                <SocialIconLink
+                  platform="mostaql"
                   href={PROFILE_IDENTITY.mostaqlUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="resume-contact-chip"
-                >
-                  Mostaql
-                </a>
-                <Link href="/" className="resume-contact-chip">
-                  Orbital Portfolio
-                </Link>
-              </div>
+                  label="Ali Mostafa on Mostaql"
+                  tooltip="Mostaql Marketplace Profile"
+                />
+                <SocialIconLink
+                  platform="portfolio"
+                  href="/"
+                  label="Ali Mostafa Orbital Portfolio"
+                  tooltip="Orbital Portfolio Home"
+                />
+                <SocialIconLink
+                  platform="location"
+                  label={PROFILE_IDENTITY.location}
+                  tooltip={`Location: ${PROFILE_IDENTITY.location}`}
+                  variant="compact"
+                />
+              </nav>
 
               <div className="resume-hero-ctas" data-resume-hero>
                 <a
@@ -446,9 +455,11 @@ export function LivingResumeExperience() {
                   <p className="resume-capability-desc">{domain.description}</p>
                   <div className="resume-tag-row">
                     {domain.skills.map((skill) => (
-                      <span key={skill} className="resume-tech-tag">
-                        {skill}
-                      </span>
+                      <TechnologyBadge
+                        key={skill}
+                        name={skill}
+                        className="resume-tech-tag"
+                      />
                     ))}
                   </div>
                 </div>
