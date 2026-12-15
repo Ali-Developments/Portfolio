@@ -47,7 +47,7 @@ export function LivingResumeExperience() {
   useEffect(() => {
     if (searchParams.get("download") === "1") {
       const timer = window.setTimeout(() => {
-        window.print();
+        window.open("/Ali_Mostafa_Resume.pdf", "_blank", "noopener,noreferrer");
       }, 350);
       return () => window.clearTimeout(timer);
     }
@@ -138,13 +138,14 @@ export function LivingResumeExperience() {
           >
             Download Resume (PDF)
           </a>
-          <button
-            type="button"
+          <a
+            href="/Ali_Mostafa_Resume.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
             className="btn-secondary"
-            onClick={() => window.print()}
           >
-            Print / Save as PDF
-          </button>
+            Open / Print PDF
+          </a>
         </div>
       </div>
 
@@ -215,13 +216,14 @@ export function LivingResumeExperience() {
                 >
                   Download Resume (PDF)
                 </a>
-                <button
-                  type="button"
+                <a
+                  href="/Ali_Mostafa_Resume.pdf"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="btn-secondary"
-                  onClick={() => window.print()}
                 >
-                  Print / Save as PDF
-                </button>
+                  Open / Print PDF
+                </a>
                 <Link href="/contact" className="btn-secondary">
                   Contact Ali
                 </Link>
@@ -581,153 +583,45 @@ export function LivingResumeExperience() {
       )}
 
       {/* ================================================================
-          ATS / PRINT-OPTIMIZED RESUME SHEET
-          Visible in ATS Preview mode AND always active in @media print
+          APPROVED PUBLIC ATS PDF PREVIEW
           ================================================================ */}
-      <article
-        className={`resume-ats-sheet${viewMode === "ats" ? " is-preview-active" : ""}`}
-        aria-label="Ali Mostafa ATS Print Resume"
-      >
-        <header className="ats-header">
-          <div>
-            <h1 className="ats-name">{PROFILE_IDENTITY.name}</h1>
-            <p className="ats-role">AI Engineer | Agentic AI Engineer</p>
-          </div>
-          <div className="ats-contact">
-            <a href={`mailto:${PROFILE_IDENTITY.email}`}>{PROFILE_IDENTITY.email}</a>
-            <span>{PROFILE_IDENTITY.location}</span>
-            <a href={PROFILE_IDENTITY.linkedinUrl}>
-              linkedin.com/in/{PROFILE_IDENTITY.linkedinHandle}
-            </a>
-            <a href={PROFILE_IDENTITY.githubUrl}>
-              github.com/{PROFILE_IDENTITY.githubHandle}
-            </a>
-            <a href={PROFILE_IDENTITY.mostaqlUrl}>
-              mostaql.com/u/{PROFILE_IDENTITY.mostaqlHandle}
-            </a>
-            <a href="https://ali-developments-portfolio.vercel.app">
-              ali-developments-portfolio.vercel.app
-            </a>
-          </div>
-        </header>
-
-        <section className="ats-section">
-          <h2 className="ats-heading">Summary</h2>
-          <p className="ats-body">
-            AI Engineer specializing in Generative AI, Agentic AI, multi-agent orchestration,
-            and Retrieval-Augmented Generation (RAG). Experienced in designing stateful
-            workflows, deterministic-first hybrid reasoning, and tool-grounded applications
-            using Python, LangChain, LangGraph, FastAPI, and Azure AI. Creator of the{" "}
-            {PROFILE_IDENTITY.newsletterName} LinkedIn newsletter (4,700+ readers).
-          </p>
-        </section>
-
-        <section className="ats-section">
-          <h2 className="ats-heading">Education</h2>
-          <div className="ats-entry">
-            <div className="ats-row">
-              <strong>B.Sc. in Artificial Intelligence Engineering</strong>
-              <span>2022 – Expected 2027</span>
-            </div>
-            <p className="ats-sub">
-              New Ismailia National University (NINU) · CGPA: 3.50 / 4.00
+      {viewMode === "ats" && (
+        <section
+          className="resume-pdf-preview"
+          aria-label="Approved ATS PDF Resume Preview"
+        >
+          <div className="resume-pdf-preview-bar">
+            <p className="editorial-kicker">
+              Approved Public ATS Resume · 2-Page PDF
             </p>
+            <div className="resume-pdf-preview-links">
+              <a
+                href="/Ali_Mostafa_Resume.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="resume-action-link"
+              >
+                Open PDF in New Tab
+              </a>
+              <a
+                href="/Ali_Mostafa_Resume.pdf"
+                download="Ali_Mostafa_Resume.pdf"
+                className="resume-action-link"
+              >
+                Download PDF
+              </a>
+            </div>
+          </div>
+
+          <div className="resume-pdf-frame-wrap">
+            <iframe
+              src="/Ali_Mostafa_Resume.pdf#view=FitH"
+              title="Ali Mostafa Public ATS Resume PDF"
+              className="resume-pdf-iframe"
+            />
           </div>
         </section>
-
-        <section className="ats-section">
-          <h2 className="ats-heading">Experience &amp; Volunteering</h2>
-          {TIMELINE_ENTRIES.filter((e) => e.kind !== "Education").map((entry) => (
-            <div key={entry.id} className="ats-entry">
-              <div className="ats-row">
-                <strong>
-                  {entry.role} — {entry.organization}
-                </strong>
-                <span>{entry.period}</span>
-              </div>
-              <ul className="ats-bullets">
-                {entry.highlights.map((h) => (
-                  <li key={h}>{h}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </section>
-
-        <section className="ats-section">
-          <h2 className="ats-heading">Engineering Projects</h2>
-          {RESUME_PROJECTS.map((project) => (
-            <div key={project.id} className="ats-entry">
-              <div className="ats-row">
-                <strong>
-                  {project.caseStudyHref ? (
-                    <a
-                      href={`https://ali-developments-portfolio.vercel.app${project.caseStudyHref}`}
-                      className="ats-inline-link"
-                    >
-                      {project.name}
-                    </a>
-                  ) : (
-                    project.name
-                  )}{" "}
-                  — {project.subtitle}
-                </strong>
-                <span>{project.period}</span>
-              </div>
-              <p className="ats-sub">
-                Role: {project.role} · Stack: {project.stack.join(", ")}
-              </p>
-              <ul className="ats-bullets">
-                {project.highlights.map((h) => (
-                  <li key={h}>{h}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </section>
-
-        <section className="ats-section">
-          <h2 className="ats-heading">Technical Capabilities</h2>
-          <div className="ats-skills-grid">
-            {RESUME_CAPABILITY_DOMAINS.map((domain) => (
-              <p key={domain.id} className="ats-body">
-                <strong>{domain.title}:</strong> {domain.skills.join(", ")}
-              </p>
-            ))}
-          </div>
-        </section>
-
-        <section className="ats-section">
-          <h2 className="ats-heading">Technical Writing, Awards &amp; Training</h2>
-          <p className="ats-body">
-            <strong>
-              <a href={newsletter.url} className="ats-inline-link">
-                {newsletter.title}
-              </a>{" "}
-              (LinkedIn Newsletter):
-            </strong>{" "}
-            Authored practical articles on LangChain, LangGraph, AI Agents, and RAG reaching 4,700+ readers.
-          </p>
-          <ul className="ats-bullets">
-            {AWARDS.filter((a) => a.kind !== "Training & Validation").map((award) => (
-              <li key={award.title}>
-                <strong>{award.title}</strong>
-                {award.date ? ` (${award.date})` : ""} — {award.context}
-              </li>
-            ))}
-          </ul>
-          <p className="ats-body" style={{ marginTop: "6px" }}>
-            <strong>Courses, Training &amp; Validation Programs:</strong>{" "}
-            {AWARDS.filter((a) => a.kind === "Training & Validation")
-              .map((a) => `${a.title} (${a.context})`)
-              .concat(RESUME_CERTIFICATIONS.map((c) => `${c.title} (${c.issuer})`))
-              .join(" · ")}
-          </p>
-          <p className="ats-body" style={{ marginTop: "4px" }}>
-            <strong>Languages:</strong> Arabic (Native) · English (B1 Level)
-          </p>
-        </section>
-      </article>
+      )}
 
       {activeVideo && (
         <VideoDemoModal

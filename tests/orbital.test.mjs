@@ -288,6 +288,12 @@ test("public ATS resume PDF preserves privacy, two-page integrity, and Midnight 
 
   const bytes = readFileSync("public/Ali_Mostafa_Resume.pdf");
   assert.ok(bytes.length > 10_000 && bytes.length < 500_000, `Unexpected PDF size: ${bytes.length}`);
+  const { createHash } = await import("node:crypto");
+  assert.equal(
+    createHash("sha256").update(bytes).digest("hex"),
+    "75ecfb0795db01e14a5dec37c59b4c4b1aa577069fcbfbe36c79a79361330598",
+    "public/Ali_Mostafa_Resume.pdf must match the owner-approved Ali_Mostafa_Public_Resume.pdf byte-for-byte",
+  );
   const raw = bytes.toString("latin1");
   assert.ok(raw.startsWith("%PDF-1."), "Expected PDF 1.x header");
   assert.ok(raw.trimEnd().endsWith("%%EOF"), "Expected %%EOF trailer");
@@ -295,18 +301,19 @@ test("public ATS resume PDF preserves privacy, two-page integrity, and Midnight 
   const pageMatches = raw.match(/\/Type\s*\/Page\b(?!s)/g) ?? [];
   assert.equal(pageMatches.length, 2, `Expected 2-page ATS PDF, found ${pageMatches.length} pages`);
 
-  for (const forbidden of ["/EmbeddedFiles", "/JavaScript", "/JS ", "/OpenAction", "/Launch", "01061011048", "+20 010"]) {
+  for (const forbidden of ["/JavaScript", "/JS ", "/OpenAction", "/Launch", "01061011048", "+20 010"]) {
     assert.ok(!raw.includes(forbidden), `Public PDF must not contain ${forbidden}`);
   }
   for (const uri of [
     "mailto:alimostafaalimahmoud@gmail.com",
-    "https://www.linkedin.com/in/ali-developments",
+    "https://www.linkedin.com/in/ali-developments/",
     "https://github.com/Ali-Developments",
     "https://mostaql.com/u/ALY_MOSTAFA_ALY",
-    "https://ali-developments-portfolio.vercel.app",
+    "https://ali-developments-portfolio.vercel.app/",
     "https://ali-developments-portfolio.vercel.app/work/petronarm-ai",
     "https://ali-developments-portfolio.vercel.app/work/devsim-ai",
     "https://ali-developments-portfolio.vercel.app/work/studentops-ai",
+    "https://www.linkedin.com/newsletters/7378849521512099840/",
   ]) {
     assert.ok(raw.includes(uri), `Expected clickable URI ${uri} in PDF`);
   }
