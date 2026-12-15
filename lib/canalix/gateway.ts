@@ -5,6 +5,7 @@ import type { Evidence } from "./knowledge.ts";
 import { boundedText, limits, ProviderHttpError, type Providers } from "./providers.ts";
 import { guardRouter } from "./guard-router.ts";
 import { routerAdapter } from "./router.ts";
+import { createMultiProviderRouter } from "./failover.ts";
 import { emit } from "./telemetry.ts";
 
 const FORBIDDEN_IP_HEADERS = new Set([
@@ -51,7 +52,7 @@ function fail(status: number, code: AskAliErrorCode, lang: "en" | "ar" = "en", r
       ? (ar ? "استغرق الطلب وقتًا أطول من المعتاد. يرجى المحاولة مرة أخرى." : "The request took too long to complete. Please try again.")
       : status < 500
         ? (ar ? "يرجى إرسال سؤال صحيح وأقصر." : "Please send a shorter, valid question.")
-        : (ar ? "كاناليكس غير متاح مؤقتًا. يمكنك تصفح ملف علي ومشاريعه الآن." : "Canalix is temporarily unavailable. You can still explore Ali’s portfolio.");
+        : (ar ? "أواجه ضغطًا مرتفعًا مؤقتًا. يرجى المحاولة مرة أخرى بعد قليل." : "I'm temporarily experiencing high demand. Please try again shortly.");
   const payload = {
     error: {
       code,
@@ -128,7 +129,9 @@ type Factory = (signal: AbortSignal, tokens: number) => Providers;
 export function gateway(corpus: Evidence[], env: NodeJS.ProcessEnv, factory?: Factory) {
   const admit = limiter();
   let inFlight = 0;
-  const bindGuard = guardRouter(env);
+  const multiEnabled = env.CANALIX_MULTI_PROVIDER_ENABLED === "true";
+  const bindMulti = multiEnabled && !factory ? createMultiProviderRouter(env) : null;
+  const bindGuard = multiEnabled ? null : guardRouter(env);
   return async (request: Request) => {
     if (!isSameOriginRequest(request)) return fail(403, "SCOPE_BLOCKED");
     if (env.CANALIX_LIVE_ENABLED !== "true") return fail(503, "PROVIDER_UNAVAILABLE");
@@ -176,11 +179,13 @@ export function gateway(corpus: Evidence[], env: NodeJS.ProcessEnv, factory?: Fa
         return fail(503, "PROVIDER_UNAVAILABLE", lang);
       }
       stage = "GUARD_UNAVAILABLE";
-      const guard = factory ? null : bindGuard(signal);
-      stage = "PROVIDER_UNAVAILABLE";
-      const providers = factory?.(signal, budget.tokens) ?? {
-        guard: guard!, generate: routerAdapter(env, signal, budget.tokens),
-      };
+      const providers = factory?.(signal, budget.tokens) ??
+        (bindMulti
+          ? bindMulti(signal, budget.tokens)
+          : {
+              guard: bindGuard!(signal),
+              generate: routerAdapter(env, signal, budget.tokens),
+            });
       const graph = workflow(corpus, {
         guard: (...args) => {
           stage = "GUARD_UNAVAILABLE";

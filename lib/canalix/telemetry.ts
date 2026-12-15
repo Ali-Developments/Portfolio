@@ -27,6 +27,25 @@ export type CanalixEvent =
       completionTokens?: number;
       latencyMs: number;
     }
+  | {
+      event: "fallback";
+      task: "input_judge" | "generate" | "output_judge";
+      fromProvider?: string;
+      provider: string;
+      model: string;
+      attempt: number;
+      latencyMs: number;
+    }
+  | {
+      event: "failover_error";
+      task: "input_judge" | "generate" | "output_judge";
+      provider: string;
+      model: string;
+      attempt: number;
+      reason?: string;
+      status?: number;
+      latencyMs: number;
+    }
   | { event: "request"; status: number; code?: string; state?: string; latencyMs: number };
 
 export type Usage = { promptTokens?: number; completionTokens?: number; reasoningTokens?: number };

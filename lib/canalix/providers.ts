@@ -98,6 +98,12 @@ const STRICT_JSON_SCHEMA_MODELS = new Set([
   "openai/gpt-oss-20b",
   "openai/gpt-oss-120b",
   "qwen/qwen3.8-27b",
+  "@cf/openai/gpt-oss-20b",
+  "@cf/openai/gpt-oss-120b",
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-2.0-flash",
+  "gemini-2.0-flash-lite",
 ]);
 
 export function guardResponseFormat(model: string) {
@@ -146,7 +152,7 @@ export function parseGuardVerdict(raw: string): boolean | null {
 }
 
 type ExtraCompletionOptions = {
-  response_format?: ReturnType<typeof guardResponseFormat>;
+  response_format?: ReturnType<typeof guardResponseFormat> | { type: "json_object" };
   reasoning_effort?: "low" | "medium" | "high";
   include_reasoning?: boolean;
 };
@@ -198,11 +204,16 @@ function completion(env: NodeJS.ProcessEnv, prefix: "LLM" | "GUARD", signal: Abo
 
     if (!response.ok) {
       let code: string | undefined;
-      if (response.status === 402) {
+      if ([400, 402, 404, 429].includes(response.status)) {
         try {
           const body = JSON.parse(await boundedText(response.body, 4096, signal));
-          if (typeof body?.error?.code === "string") code = body.error.code;
-          else if (typeof body?.error?.metadata?.limit_source === "string") code = body.error.metadata.limit_source;
+          if (typeof body?.error?.code === "string" || typeof body?.error?.code === "number") {
+            code = String(body.error.code);
+          } else if (typeof body?.error?.status === "string") {
+            code = body.error.status;
+          } else if (typeof body?.error?.metadata?.limit_source === "string") {
+            code = body.error.metadata.limit_source;
+          }
         } catch { /* Malformed upstream errors remain unavailable. */ }
       } else await response.body?.cancel();
       if (stage) {
@@ -247,9 +258,15 @@ function completion(env: NodeJS.ProcessEnv, prefix: "LLM" | "GUARD", signal: Abo
           latencyMs: Date.now() - started,
         });
       }
-      throw Error();
+      throw Error("invalid_choice_shape");
     }
-    if (choice?.finish_reason !== "stop" || typeof choice.message?.content !== "string") {
+    if (choice?.finish_reason !== "stop" || typeof choice.message?.content !== "string" || !choice.message.content.trim()) {
+      const reason =
+        choice?.finish_reason === "length"
+          ? "truncated"
+          : typeof choice?.message?.content === "string" && !choice.message.content.trim()
+            ? "empty"
+            : "invalid_finish";
       if (stage) {
         emit(env, prefix === "GUARD"
           ? {
@@ -257,7 +274,7 @@ function completion(env: NodeJS.ProcessEnv, prefix: "LLM" | "GUARD", signal: Abo
               stage,
               model,
               outcome: "contract_error",
-              reason: choice?.finish_reason === "length" ? "truncated" : "invalid_finish",
+              reason,
               finish: typeof choice?.finish_reason === "string" ? choice.finish_reason : undefined,
               ...usage,
               latencyMs: Date.now() - started,
@@ -267,13 +284,13 @@ function completion(env: NodeJS.ProcessEnv, prefix: "LLM" | "GUARD", signal: Abo
               provider: url.hostname,
               model,
               outcome: "contract_error",
-              reason: choice?.finish_reason === "length" ? "truncated" : "invalid_finish",
+              reason,
               finish: typeof choice?.finish_reason === "string" ? choice.finish_reason : undefined,
               completionTokens: usage.completionTokens,
               latencyMs: Date.now() - started,
             });
       }
-      throw Error();
+      throw Error(reason);
     }
     return { content: choice.message.content.trim() as string, usage, finish: choice.finish_reason, started, host: url.hostname };
   };
@@ -314,7 +331,12 @@ export function guardAdapter(
     const stage = answer === undefined ? "input" : "output";
     const maxTokens = stage === "input" ? budget.guardInputTokens : budget.guardOutputTokens;
     const extra: ExtraCompletionOptions = {};
-    if (structured) extra.response_format = guardResponseFormat(model);
+    if (structured) {
+      extra.response_format =
+        env.CANALIX_GUARD_STRUCTURED_MODE === "json_object"
+          ? { type: "json_object" }
+          : guardResponseFormat(model);
+    }
     if (effort) extra.reasoning_effort = effort;
     if (includeReasoning !== undefined) extra.include_reasoning = includeReasoning === "true";
 
@@ -339,7 +361,7 @@ export function guardAdapter(
         ...usage,
         latencyMs: Date.now() - started,
       });
-      throw Error();
+      throw Error("nonconforming_verdict");
     }
     emit(env, {
       event: "guard",
