@@ -39,12 +39,36 @@ export function LivingResumeExperience() {
   const { prefersReducedMotion, userPaused } = useMotionPreference();
   const rootRef = useRef<HTMLDivElement>(null);
   const demoTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const pdfFrameRef = useRef<HTMLIFrameElement | null>(null);
 
   const [viewMode, setViewMode] = useState<ResumeViewMode>("interactive");
   const [timelineFilter, setTimelineFilter] = useState<TimelineFilter>("All");
   const [activeDomainId, setActiveDomainId] = useState<string>("all");
   const [showAllCerts, setShowAllCerts] = useState(false);
   const [activeVideo, setActiveVideo] = useState<ActiveVideo | null>(null);
+  const [pdfEmbedSupported, setPdfEmbedSupported] = useState(true);
+  const [pdfLoadError, setPdfLoadError] = useState(false);
+
+  useEffect(() => {
+    const nav = navigator as Navigator & { pdfViewerEnabled?: boolean };
+    if (typeof nav.pdfViewerEnabled === "boolean" && !nav.pdfViewerEnabled) {
+      setPdfEmbedSupported(false);
+    }
+  }, []);
+
+  function handlePrintPdf() {
+    try {
+      const frameWin = pdfFrameRef.current?.contentWindow;
+      if (frameWin && viewMode === "ats" && pdfEmbedSupported && !pdfLoadError) {
+        frameWin.focus();
+        frameWin.print();
+        return;
+      }
+    } catch {
+      // Fall back to opening the PDF directly for native browser print.
+    }
+    window.open("/Ali_Mostafa_Resume.pdf", "_blank", "noopener,noreferrer");
+  }
 
   useEffect(() => {
     if (searchParams.get("download") === "1") {
@@ -624,6 +648,13 @@ export function LivingResumeExperience() {
               >
                 Open PDF in New Tab
               </a>
+              <button
+                type="button"
+                onClick={handlePrintPdf}
+                className="resume-action-link"
+              >
+                Print PDF
+              </button>
               <a
                 href="/Ali_Mostafa_Resume.pdf"
                 download="Ali_Mostafa_Resume.pdf"
@@ -634,13 +665,53 @@ export function LivingResumeExperience() {
             </div>
           </div>
 
-          <div className="resume-pdf-frame-wrap">
-            <iframe
-              src="/Ali_Mostafa_Resume.pdf#view=FitH"
-              title="Ali Mostafa Public ATS Resume PDF"
-              className="resume-pdf-iframe"
-            />
-          </div>
+          {pdfEmbedSupported && !pdfLoadError ? (
+            <div className="resume-pdf-frame-wrap">
+              <iframe
+                ref={pdfFrameRef}
+                src="/Ali_Mostafa_Resume.pdf#view=FitH"
+                title="Ali Mostafa Public ATS Resume PDF"
+                className="resume-pdf-iframe"
+                onError={() => setPdfLoadError(true)}
+              />
+            </div>
+          ) : (
+            <div
+              className="resume-pdf-frame-wrap"
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "16px",
+                padding: "40px 24px",
+                textAlign: "center",
+                minHeight: "320px",
+              }}
+            >
+              <p className="editorial-lead" style={{ maxWidth: "460px", margin: 0 }}>
+                Inline PDF preview isn&apos;t supported in this browser. Open or download the
+                approved 2-page ATS resume PDF directly.
+              </p>
+              <div className="resume-hero-ctas" style={{ justifyContent: "center" }}>
+                <a
+                  href="/Ali_Mostafa_Resume.pdf"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-primary"
+                >
+                  Open PDF in New Tab
+                </a>
+                <a
+                  href="/Ali_Mostafa_Resume.pdf"
+                  download="Ali_Mostafa_Resume.pdf"
+                  className="btn-secondary"
+                >
+                  Download Resume (PDF)
+                </a>
+              </div>
+            </div>
+          )}
         </section>
       )}
 

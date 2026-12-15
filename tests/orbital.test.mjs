@@ -403,3 +403,31 @@ test("Phase 7 System Awakening storyboard, session policy, skip-snap, and GPU cl
   const sceneSrc = readFileSync("components/orbital/OrbitalScene.tsx", "utf8");
   assert.match(sceneSrc, /tl\.kill\(\)/);
 });
+
+test("scoped security headers allow same-origin PDF preview on /resume while keeping global framing locked", async () => {
+  const { default: nextConfig } = await import("../next.config.ts");
+  const rules = await nextConfig.headers();
+  const bySource = Object.fromEntries(rules.map(r => [r.source, Object.fromEntries(r.headers.map(h => [h.key, h.value]))]));
+
+  // Global rule remains locked down
+  const globalHeaders = bySource["/:path*"];
+  assert.equal(globalHeaders["X-Frame-Options"], "DENY");
+  assert.match(globalHeaders["Content-Security-Policy"], /frame-src 'none'/);
+  assert.match(globalHeaders["Content-Security-Policy"], /frame-ancestors 'none'/);
+  assert.match(globalHeaders["Content-Security-Policy"], /object-src 'none'/);
+
+  // /resume allows framing 'self' only, still cannot be framed externally
+  const resumeHeaders = bySource["/resume"];
+  assert.match(resumeHeaders["Content-Security-Policy"], /frame-src 'self'/);
+  assert.match(resumeHeaders["Content-Security-Policy"], /object-src 'self'/);
+  assert.match(resumeHeaders["Content-Security-Policy"], /frame-ancestors 'none'/);
+
+  // /Ali_Mostafa_Resume.pdf allows same-origin framing only
+  const pdfHeaders = bySource["/Ali_Mostafa_Resume.pdf"];
+  assert.equal(pdfHeaders["X-Frame-Options"], "SAMEORIGIN");
+  assert.equal(pdfHeaders["Content-Type"], "application/pdf");
+  assert.equal(pdfHeaders["Content-Disposition"], 'inline; filename="Ali_Mostafa_Resume.pdf"');
+  assert.match(pdfHeaders["Content-Security-Policy"], /frame-ancestors 'self'/);
+  assert.match(pdfHeaders["Content-Security-Policy"], /frame-src 'self'/);
+  assert.match(pdfHeaders["Content-Security-Policy"], /object-src 'self'/);
+});
