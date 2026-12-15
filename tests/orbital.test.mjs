@@ -299,6 +299,10 @@ test("public ATS resume PDF preserves privacy, two-page integrity, and Midnight 
     "https://www.linkedin.com/in/ali-developments",
     "https://github.com/Ali-Developments",
     "https://mostaql.com/u/ALY_MOSTAFA_ALY",
+    "https://ali-developments-portfolio.vercel.app",
+    "https://ali-developments-portfolio.vercel.app/work/petronarm-ai",
+    "https://ali-developments-portfolio.vercel.app/work/devsim-ai",
+    "https://ali-developments-portfolio.vercel.app/work/studentops-ai",
   ]) {
     assert.ok(raw.includes(uri), `Expected clickable URI ${uri} in PDF`);
   }

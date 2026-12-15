@@ -642,6 +642,9 @@ export function LivingResumeExperience() {
             <a href={PROFILE_IDENTITY.mostaqlUrl}>
               mostaql.com/u/{PROFILE_IDENTITY.mostaqlHandle}
             </a>
+            <a href="https://ali-developments-portfolio.vercel.app">
+              ali-developments-portfolio.vercel.app
+            </a>
           </div>
         </header>
 
@@ -694,7 +697,17 @@ export function LivingResumeExperience() {
             <div key={project.id} className="ats-entry">
               <div className="ats-row">
                 <strong>
-                  {project.name} — {project.subtitle}
+                  {project.caseStudyHref ? (
+                    <a
+                      href={`https://ali-developments-portfolio.vercel.app${project.caseStudyHref}`}
+                      className="ats-inline-link"
+                    >
+                      {project.name}
+                    </a>
+                  ) : (
+                    project.name
+                  )}{" "}
+                  — {project.subtitle}
                 </strong>
                 <span>{project.period}</span>
               </div>
@@ -724,8 +737,13 @@ export function LivingResumeExperience() {
         <section className="ats-section">
           <h2 className="ats-heading">Technical Writing, Awards &amp; Training</h2>
           <p className="ats-body">
-            <strong>{newsletter.title} (LinkedIn Newsletter):</strong> Authored practical
-            articles on LangChain, LangGraph, AI Agents, and RAG reaching 4,700+ readers.
+            <strong>
+              <a href={newsletter.url} className="ats-inline-link">
+                {newsletter.title}
+              </a>{" "}
+              (LinkedIn Newsletter):
+            </strong>{" "}
+            Authored practical articles on LangChain, LangGraph, AI Agents, and RAG reaching 4,700+ readers.
           </p>
           <ul className="ats-bullets">
             {AWARDS.filter((a) => a.kind !== "Training & Validation").map((award) => (

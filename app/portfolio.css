@@ -1494,8 +1494,9 @@
   color: #27272a;
 }
 
-.ats-contact a {
-  color: #18181b;
+.ats-contact a,
+.ats-inline-link {
+  color: #242838;
   text-decoration: underline;
 }
 
