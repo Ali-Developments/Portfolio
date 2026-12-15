@@ -20,7 +20,6 @@ export default function AboutPage() {
   return (
     <DestinationShell
       sectionLabel="About Me"
-      environment="about"
       companionContext="about-me"
     >
       <article className="editorial-page">
@@ -40,18 +39,15 @@ export default function AboutPage() {
           </div>
 
           <figure className="about-portrait-frame">
-            <div className="about-portrait-media">
-              <Image
-                src="/images/about/ali-mostafa-portrait.webp"
-                alt="Editorial studio portrait of Ali Mostafa, AI Engineer specializing in Agentic AI and Intelligent Systems"
-                width={570}
-                height={640}
-                priority
-                sizes="(max-width: 820px) 300px, 340px"
-                className="about-portrait-img"
-              />
-              <span className="about-portrait-dissolve" aria-hidden="true" />
-            </div>
+            <Image
+              src="/images/resume/ali-mostafa-portrait.jpg"
+              alt="Ali Mostafa, AI Engineer specializing in Agentic AI and Intelligent Systems"
+              width={640}
+              height={640}
+              priority
+              sizes="(max-width: 820px) 280px, 320px"
+              className="about-portrait-img"
+            />
             <figcaption className="about-portrait-caption">
               <span>{PROFILE_IDENTITY.name}</span>
               <span>AI Engineering · NINU</span>
