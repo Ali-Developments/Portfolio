@@ -413,8 +413,11 @@ export function createMultiProviderRouter(env: NodeJS.ProcessEnv, sharedHealth =
 
   const filterForCountry = (pool: ResolvedProviderRoute[], countryCode?: string | null) => {
     const code = countryCode?.trim().toUpperCase();
-    if (!code || !RESTRICTED_GEMINI_COUNTRIES.has(code)) return pool;
-    return pool.filter((r) => r.providerId !== "gemini");
+    // Fail closed: require an explicit 2-letter non-restricted country code before allowing Gemini free tier.
+    if (!code || !/^[A-Z]{2}$/.test(code) || code === "XX" || code === "T1" || RESTRICTED_GEMINI_COUNTRIES.has(code)) {
+      return pool.filter((r) => r.providerId !== "gemini");
+    }
+    return pool;
   };
 
   return (signal: AbortSignal, tokens: number, countryCode?: string | null): Providers => {
