@@ -229,51 +229,14 @@ export function LivingResumeExperience() {
             </div>
 
             <div className="resume-hero-visual" data-resume-hero>
-              <svg
-                className="resume-orbital-crest"
-                viewBox="0 0 320 320"
-                fill="none"
-                aria-hidden="true"
-              >
-                <ellipse
-                  cx="160"
-                  cy="160"
-                  rx="144"
-                  ry="58"
-                  transform="rotate(-24 160 160)"
-                  stroke="rgba(145, 182, 232, 0.3)"
-                  strokeWidth="1"
-                />
-                <ellipse
-                  cx="160"
-                  cy="160"
-                  rx="144"
-                  ry="58"
-                  transform="rotate(32 160 160)"
-                  stroke="rgba(82, 104, 135, 0.42)"
-                  strokeWidth="1"
-                />
-                <circle
-                  cx="160"
-                  cy="160"
-                  r="118"
-                  stroke="rgba(145, 182, 232, 0.16)"
-                  strokeDasharray="3 6"
-                />
-                <circle cx="268" cy="108" r="4" fill="#91B6E8" />
-                <circle cx="58" cy="218" r="3" fill="#526887" />
-              </svg>
-
-              <div className="resume-portrait-frame">
-                <Image
-                  src="/images/about/ali-mostafa-portrait.webp"
-                  alt="Ali Mostafa — AI Engineer"
-                  width={260}
-                  height={320}
-                  priority
-                  className="resume-portrait-img"
-                />
-              </div>
+              <Image
+                src="/images/resume/ali-mostafa-portrait.jpg"
+                alt="Ali Mostafa — AI Engineer"
+                width={640}
+                height={640}
+                priority
+                className="resume-portrait-img"
+              />
             </div>
           </section>
 
