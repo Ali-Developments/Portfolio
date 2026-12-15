@@ -3831,11 +3831,18 @@ a.social-icon-link:focus-visible {
    Phase 12 — Contact Experience Redesign (Midnight Intelligence)
    ========================================================================== */
 
+@media (min-width: 901px) {
+  .dest-main:has(.contact-stage) {
+    padding-top: clamp(12px, 2vh, 22px);
+    padding-bottom: clamp(24px, 3.5vh, 40px);
+  }
+}
+
 .contact-stage {
   position: relative;
   display: flex;
   align-items: flex-start;
-  padding: clamp(10px, 1.6vw, 20px) clamp(20px, 5vw, 64px) clamp(20px, 2.5vw, 32px);
+  padding: clamp(6px, 1vh, 12px) clamp(20px, 5vw, 64px) clamp(16px, 2vw, 24px);
   overflow: hidden;
 }
 
