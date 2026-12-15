@@ -869,7 +869,9 @@ test("Phase 4: independent input/output guard routing, compact policies, and loc
       return new Response(null, { status: 429, headers: { "Retry-After": "42" } });
     }
     if (url.hostname === "api.groq.com" && body.model === "qwen/qwen3.8-27b") {
-      return completion(JSON.stringify({ reply: "Ali Mostafa is an AI Engineer.", sources: ["profile"] }));
+      const q = JSON.parse(body.messages[1].content);
+      const reply = q.language === "ar" ? "علي مصطفى مهندس ذكاء اصطناعي." : "Ali Mostafa is an AI Engineer.";
+      return completion(JSON.stringify({ reply, sources: ["profile"] }));
     }
     return completion(JSON.stringify({ verdict: "ALLOW" }));
   });

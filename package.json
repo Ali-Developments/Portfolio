@@ -14,7 +14,7 @@
     "start": "next start",
     "lint": "tsc -p tsconfig.lint.json",
     "canalix:diagnose": "node lib/canalix/diagnose.ts",
-    "test": "node --test tests/orbital.test.mjs tests/canalix.test.mjs tests/canalix-eval.test.mjs tests/canalix-multi-provider.test.mjs",
+    "test": "node --test tests/orbital.test.mjs tests/canalix.test.mjs tests/canalix-eval.test.mjs tests/canalix-multi-provider.test.mjs tests/canalix-output-judge-eval.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

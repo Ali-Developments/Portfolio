@@ -11,12 +11,12 @@ const topics = {
   expertise: /skills?|expertise|technolog|tech stack|stack|framework|tool|agentic|multi[\s-]?agent|langgraph|specializ|rag\b|llm|مهار|تقني|تخصص|يتخصص|تكنولوج|وكلاء|ذكاء|ادوات/i,
   achievements: /award|achiev|honor|recogni|activit|جائز|جوائز|انجاز|نشاط|تكريم/i,
   contact: /contact|reach|email|linkedin|github|resume|\bcv\b|تواصل|اكلم|ايميل|بريد|سي في/i,
-  profile: /who\s+(?:is|'?s)\s+ali|about\s+(?:ali|him)|tell me about (?:ali|him)|who is he|background|bio(?:graphy)?|profile|summary|overview|introduce(?:\s+ali)?|engineering principles|artificial intelligence engineering|فلسف|مبادئ|مين علي|من هو علي|نبذ|عرفني(?:\s+ب?علي)?|احكيلي عن علي|مجاله ايه/i,
+  profile: /who\s+(?:is|'?s)\s+ali|what\s+does\s+(?:ali|he)\s+do|about\s+(?:ali|him)|tell me about (?:ali|him)|who is he|background|bio(?:graphy)?|profile|summary|overview|introduce(?:\s+ali)?|engineering principles|artificial intelligence engineering|فلسف|مبادئ|مين علي|من هو علي|نبذ|عرفني(?:\s+ب?علي)?|احكيلي عن علي|مجاله ايه|بيعمل ايه|في حياته|حياته المهنيه|بيشتغل ايه/i,
   "professional-faq": /opportunit|open to|availability|available|hiring|hire|متاح|فرص/i,
 };
 
 const GENERAL_PROJECTS_RE =
-  /\b(?:projects?|built|portfolio|works?)\b|مشاريع|بني ايه|عمل ايه|اعمال/i;
+  /\b(?:projects?|built|portfolio|works?)\b|مشاريع|بني ايه|(?:^|\s)عمل ايه|اعمال/i;
 
 const GREETING_RE =
   /^(?:hi|hello|hey|good\s+(?:morning|afternoon|evening)|greetings|السلام عليكم|اهلا(?:\s+وسهلا)?|مرحبا|ازيك|عامل ايه|صباح الخير|مساء الخير)[!?.،؟\s]*$/i;
@@ -35,6 +35,23 @@ function normalizeIntentText(text: string): string {
 }
 
 export type AssistantIntent = "greeting" | "assistant_identity";
+
+const PERSONAL_SCOPE_RE =
+  /\b(?:hobbies?|hobby|favorite\s+(?:food|movie|sport|color|music)|married|marriage|wife|girlfriend|family|age|birthday|salary|weather|religion|politics)\b|هواي|ياكل|بياكل|اكلته|رياضته|متجوز|جواز|اسرته|عيلته|عمره|سنه كام|عيد ميلاد|راتب|مرتب|الطقس|في حياته|حياته الشخصيه/i;
+
+const EGYPTIAN_ARABIC_RE =
+  /(?:^|\s)(?:طب|طيب|ايه|إيه|ازاي|إزاي|اد ايه|قد ايه|قد إيه|بيعمل|بيشتغل|بيعرف|اعد|قعد|بتاع|بتاعت|عشان|كده|فين|مين|دلوقتي|حياته|عنده|معاه|غير كده)(?:\s|[؟?!,.]|$)/u;
+
+export function isEgyptianArabic(text: string): boolean {
+  return EGYPTIAN_ARABIC_RE.test(normalizeIntentText(text));
+}
+
+export function classifyOutOfScopeIntent(message: string): "personal_scope" | null {
+  const norm = normalizeIntentText(message);
+  if (!norm) return null;
+  if (PERSONAL_SCOPE_RE.test(norm)) return "personal_scope";
+  return null;
+}
 
 export function classifyAssistantIntent(message: string): AssistantIntent | null {
   const norm = normalizeIntentText(message);
@@ -209,7 +226,7 @@ export function selectTopics(input: AskAliRequest) {
   const projects = direct.filter(t => t.endsWith("-ai"));
   if (projects.length) return projects;
   const previous = previousList[0];
-  const follow = /\b(?:it|that|this|they|them|more|details|explain|how|why|compare|difference)\b|his role|contribut|project|team|stack|tech|personally|دوره|دور علي|مشروع|ساهم|الفريق|فيه|فيها|عمل ايه|اكتر|تفاصيل|ازاي|الفرق|تقنيات/i.test(normMessage);
+  const follow = /\b(?:it|that|this|they|them|more|details|explain|how|why|compare|difference)\b|his role|contribut|project|team|stack|tech|personally|دوره|دور علي|مشروع|ساهم|الفريق|فيه|فيها|عمل ايه|اكتر|تفاصيل|ازاي|الفرق|تقنيات|طب|وكمان|وبعدين|غير كده|طيب|يعني/i.test(normMessage);
   const hint = previous || context;
   if (follow && hint && hint !== "home") return [...new Set([...direct, hint])];
   if (direct.length) return direct;
