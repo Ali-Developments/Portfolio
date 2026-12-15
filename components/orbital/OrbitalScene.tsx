@@ -50,9 +50,13 @@ export interface OrbitalSceneProps {
   onCoreActivate?: () => void;
 }
 
-// Module-level scratch vectors for zero-allocation screen projection
+// Module-level scratch vectors & arrays for zero-allocation screen projection
 const PROJ_VEC = new THREE.Vector3();
 const CORE_WORLD = new THREE.Vector3();
+const PROJ_SX = new Float32Array(6);
+const PROJ_SY = new Float32Array(6);
+const PROJ_LEFT = new Uint8Array(6);
+const PROJ_VIS = new Uint8Array(6);
 
 export function OrbitalScene({
   metrics,
@@ -407,24 +411,27 @@ export function OrbitalScene({
         ? 1 + Math.sin(elapsedRef.current * 0.65) * variation.breathingAmplitude
         : 1;
     group.scale.setScalar(metrics.orbitalScale * breath);
-    // Mobile hides resting labels, so skip their DOM writes and projection.
-    if (metrics.tier === "mobile" && !hoveredId && !coreHovered && !coreFocused) return;
     group.updateWorldMatrix(true, false);
     camera.updateMatrixWorld();
 
     // Project 3D node positions to 2D screen coordinates for crisp DOM labels
     const halfW = size.width * 0.5;
     const halfH = size.height * 0.5;
+    const isMobileTier = metrics.tier === "mobile";
     const nodeLabels = labelRefs.current.nodes;
     const positions = nodePositionsRef.current;
 
     for (let i = 0; i < positions.length; i++) {
       const el = nodeLabels[i];
-      if (!el) continue;
+      if (!el) {
+        PROJ_VIS[i] = 0;
+        continue;
+      }
 
       const reveal = nodeRevealRefs[i].current;
       if (reveal < 0.15) {
         el.style.visibility = "hidden";
+        PROJ_VIS[i] = 0;
         continue;
       }
 
@@ -433,30 +440,87 @@ export function OrbitalScene({
 
       if (Math.abs(PROJ_VEC.z) > 1) {
         el.style.visibility = "hidden";
+        PROJ_VIS[i] = 0;
         continue;
       }
 
-      el.style.visibility = "visible";
+      PROJ_VIS[i] = 1;
       const sx = (PROJ_VEC.x + 1) * halfW;
-      const sy = (-PROJ_VEC.y + 1) * halfH;
+      let sy = (-PROJ_VEC.y + 1) * halfH;
+      if (isMobileTier) {
+        const minY = 74;
+        const maxY = Math.max(minY + 40, size.height - 84);
+        if (sy < minY) sy = minY;
+        else if (sy > maxY) sy = maxY;
+      } else if (size.height < 520) {
+        const minY = 64;
+        const maxY = Math.max(minY + 40, size.height - 42);
+        if (sy < minY) sy = minY;
+        else if (sy > maxY) sy = maxY;
+      }
 
       // Radiate labels outward from center, flipping inward near viewport edges to prevent clipping
-      const edgeMargin = 165;
+      const edgeMargin = isMobileTier ? Math.min(126, size.width * 0.34) : 165;
       let isLeft = PROJ_VEC.x < -0.05;
       if (isLeft && sx < edgeMargin) {
         isLeft = false;
       } else if (!isLeft && sx > size.width - edgeMargin) {
         isLeft = true;
       }
+
+      PROJ_SX[i] = sx;
+      PROJ_SY[i] = sy;
+      PROJ_LEFT[i] = isLeft ? 1 : 0;
+    }
+
+    // Zero-allocation vertical collision avoidance on narrow portrait screens
+    if (isMobileTier) {
+      const minGap = 46;
+      const minY = 74;
+      const maxY = Math.max(minY + 40, size.height - 84);
+      const closeXLimit = size.width * 0.72;
+      for (let pass = 0; pass < 3; pass++) {
+        for (let a = 0; a < positions.length; a++) {
+          if (!PROJ_VIS[a]) continue;
+          for (let b = a + 1; b < positions.length; b++) {
+            if (!PROJ_VIS[b]) continue;
+            const sameSide = PROJ_LEFT[a] === PROJ_LEFT[b];
+            const closeX = Math.abs(PROJ_SX[a] - PROJ_SX[b]) < closeXLimit;
+            if (!sameSide && !closeX) continue;
+            const dy = PROJ_SY[b] - PROJ_SY[a];
+            if (Math.abs(dy) < minGap) {
+              const push = (minGap - Math.abs(dy)) * 0.52;
+              if (dy >= 0) {
+                PROJ_SY[a] -= push;
+                PROJ_SY[b] += push;
+              } else {
+                PROJ_SY[a] += push;
+                PROJ_SY[b] -= push;
+              }
+              PROJ_SY[a] = Math.max(minY, Math.min(maxY, PROJ_SY[a]));
+              PROJ_SY[b] = Math.max(minY, Math.min(maxY, PROJ_SY[b]));
+            }
+          }
+        }
+      }
+    }
+
+    for (let i = 0; i < positions.length; i++) {
+      if (!PROJ_VIS[i]) continue;
+      const el = nodeLabels[i];
+      if (!el) continue;
+
+      el.style.visibility = "visible";
+      const isLeft = PROJ_LEFT[i] === 1;
       const anchor = el.firstElementChild as HTMLElement | null;
       const align = isLeft ? "left" : "right";
       if (anchor && anchor.dataset.align !== align) {
         anchor.dataset.align = align;
       }
 
-      const xOffset = isLeft ? -18 : 18;
+      const xOffset = isLeft ? (isMobileTier ? -10 : -18) : (isMobileTier ? 10 : 18);
       const translateX = isLeft ? "-100%" : "0%";
-      el.style.transform = `translate3d(${(sx + xOffset).toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(${translateX}, -50%)`;
+      el.style.transform = `translate3d(${(PROJ_SX[i] + xOffset).toFixed(1)}px, ${PROJ_SY[i].toFixed(1)}px, 0) translate(${translateX}, -50%)`;
     }
 
     // Project central core tooltip anchor
@@ -502,6 +566,7 @@ export function OrbitalScene({
           showCanalixCore={showCanalixCore}
           pointerRef={pointerRef}
           reducedMotion={reducedMotion}
+          isMobile={metrics.tier === "mobile"}
           revealProgressRef={coreRevealRef}
           awakeningRef={awakeningRef}
           onCoreHover={onCoreHover}
