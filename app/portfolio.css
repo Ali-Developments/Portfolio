@@ -3833,10 +3833,9 @@ a.social-icon-link:focus-visible {
 
 .contact-stage {
   position: relative;
-  min-height: calc(100dvh - 88px);
   display: flex;
-  align-items: center;
-  padding: clamp(28px, 4vw, 52px) clamp(20px, 5vw, 64px) clamp(44px, 5vw, 72px);
+  align-items: flex-start;
+  padding: clamp(10px, 1.6vw, 20px) clamp(20px, 5vw, 64px) clamp(20px, 2.5vw, 32px);
   overflow: hidden;
 }
 
@@ -3882,7 +3881,7 @@ a.social-icon-link:focus-visible {
 }
 
 .contact-hero {
-  margin-bottom: clamp(26px, 3.2vw, 38px);
+  margin-bottom: clamp(20px, 2.2vw, 28px);
 }
 
 .contact-eyebrow {
@@ -4253,6 +4252,7 @@ a.social-icon-link:focus-visible {
   font-size: 0.83rem;
   color: #a9b1c0;
   overflow-wrap: anywhere;
+  user-select: text;
   line-height: 1.4;
 }
 
@@ -4306,7 +4306,7 @@ a.social-icon-link:focus-visible {
 @media (max-width: 900px) {
   .contact-stage {
     align-items: flex-start;
-    padding: 24px 18px 48px;
+    padding: 16px 18px 48px;
   }
 
   .contact-grid {

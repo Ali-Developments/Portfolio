@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { PROFILE_IDENTITY } from "@/config/portfolio-data";
@@ -81,61 +80,16 @@ function DownloadIcon() {
   );
 }
 
-function CopyIcon({ copied }: { copied: boolean }) {
-  if (copied) {
-    return (
-      <svg viewBox="0 0 20 20" aria-hidden="true" className="contact-copy-svg">
-        <path
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M4.5 10.5 8.25 14.25 15.5 6.5"
-        />
-      </svg>
-    );
-  }
-  return (
-    <svg viewBox="0 0 20 20" aria-hidden="true" className="contact-copy-svg">
-      <path
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.65"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M7.5 7.5V5.25A1.75 1.75 0 0 1 9.25 3.5h6A1.75 1.75 0 0 1 17 5.25v6a1.75 1.75 0 0 1-1.75 1.75H13M4.75 7.5h6A1.75 1.75 0 0 1 12.5 9.25v6A1.75 1.75 0 0 1 10.75 17h-6A1.75 1.75 0 0 1 3 15.25v-6A1.75 1.75 0 0 1 4.75 7.5Z"
-      />
-    </svg>
-  );
-}
-
 export function ContactExperience() {
   const { prefersReducedMotion, userPaused } = useMotionPreference();
   const motionPaused = prefersReducedMotion || userPaused;
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (!copied) return;
-    const timer = window.setTimeout(() => setCopied(false), 2200);
-    return () => window.clearTimeout(timer);
-  }, [copied]);
-
-  async function handleCopyEmail() {
-    try {
-      await navigator.clipboard.writeText(PROFILE_IDENTITY.email);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  }
 
   return (
     <section
       className={`contact-stage${motionPaused ? " contact-motion-paused" : ""}`}
       aria-labelledby="contact-hero-title"
     >
-      {/* Decorative orbital trajectory (upper-right) & planetary curvature (bottom-left) */}
+      {/* Decorative orbital trajectory (upper-right) & seamless bottom-left glow */}
       <div className="contact-ambient" aria-hidden="true">
         <svg className="contact-ambient-orbit" viewBox="0 0 420 240" fill="none">
           <ellipse
@@ -210,72 +164,36 @@ export function ContactExperience() {
           {/* Right column (~62%): Four Horizontal Communication Channels */}
           <div className="contact-channels-col" role="region" aria-label="Communication Channels">
             <ul className="contact-channels-list">
-              {CHANNELS.map((channel) => {
-                if (channel.id === "email") {
-                  return (
-                    <li key={channel.id} className="contact-channel-item">
-                      <div className="contact-channel-card contact-channel-card-email">
-                        <a
-                          href={channel.href}
-                          className="contact-channel-main"
-                          aria-label={`${channel.name}: ${channel.displayValue}`}
-                        >
-                          <span className={`contact-channel-badge contact-badge-${channel.platform}`} aria-hidden="true">
-                            <PlatformIcon platform={channel.platform} />
-                          </span>
-                          <span className="contact-channel-text">
-                            <span className="contact-channel-name">{channel.name}</span>
-                            <span className="contact-channel-value">{channel.displayValue}</span>
-                          </span>
-                          <span className="contact-channel-arrow" aria-hidden="true">
-                            <ArrowUpRightIcon />
-                          </span>
-                        </a>
-                        <button
-                          type="button"
-                          onClick={handleCopyEmail}
-                          className={`contact-copy-btn${copied ? " is-copied" : ""}`}
-                          aria-label={copied ? "Email copied to clipboard" : "Copy email address"}
-                          title={copied ? "Copied" : "Copy email"}
-                        >
-                          <CopyIcon copied={copied} />
-                        </button>
-                      </div>
-                    </li>
-                  );
-                }
-
-                return (
-                  <li key={channel.id} className="contact-channel-item">
-                    <a
-                      href={channel.href}
-                      target={channel.external ? "_blank" : undefined}
-                      rel={channel.external ? "noopener noreferrer" : undefined}
-                      className="contact-channel-card contact-channel-link"
-                      aria-label={`${channel.name}: ${channel.displayValue} (opens in a new tab)`}
-                    >
-                      <span className={`contact-channel-badge contact-badge-${channel.platform}`} aria-hidden="true">
-                        <PlatformIcon platform={channel.platform} />
-                      </span>
-                      <span className="contact-channel-text">
-                        <span className="contact-channel-name">{channel.name}</span>
-                        <span className="contact-channel-value">{channel.displayValue}</span>
-                      </span>
-                      <span className="contact-channel-arrow" aria-hidden="true">
-                        <ArrowUpRightIcon />
-                      </span>
-                    </a>
-                  </li>
-                );
-              })}
+              {CHANNELS.map((channel) => (
+                <li key={channel.id} className="contact-channel-item">
+                  <a
+                    href={channel.href}
+                    target={channel.external ? "_blank" : undefined}
+                    rel={channel.external ? "noopener noreferrer" : undefined}
+                    className="contact-channel-card contact-channel-link"
+                    aria-label={
+                      channel.external
+                        ? `${channel.name}: ${channel.displayValue} (opens in a new tab)`
+                        : `${channel.name}: ${channel.displayValue}`
+                    }
+                  >
+                    <span className={`contact-channel-badge contact-badge-${channel.platform}`} aria-hidden="true">
+                      <PlatformIcon platform={channel.platform} />
+                    </span>
+                    <span className="contact-channel-text">
+                      <span className="contact-channel-name">{channel.name}</span>
+                      <span className="contact-channel-value">{channel.displayValue}</span>
+                    </span>
+                    <span className="contact-channel-arrow" aria-hidden="true">
+                      <ArrowUpRightIcon />
+                    </span>
+                  </a>
+                </li>
+              ))}
             </ul>
-            <p className="sr-only" aria-live="polite">
-              {copied ? "Email address copied to clipboard." : ""}
-            </p>
           </div>
         </div>
       </div>
     </section>
   );
 }
-
