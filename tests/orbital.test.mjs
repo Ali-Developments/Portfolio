@@ -318,3 +318,68 @@ test("public ATS resume PDF preserves privacy, two-page integrity, and Midnight 
     assert.ok(raw.includes(uri), `Expected clickable URI ${uri} in PDF`);
   }
 });
+
+test("Phase 7 System Awakening storyboard, session policy, skip-snap, and GPU cleanup", async () => {
+  const {
+    AWAKENING_DURATION,
+    AWAKENING_PHASES,
+    NODE_AWAKENING_ORDER,
+    createInitialAwakeningChannels,
+    createRestingAwakeningChannels,
+    shouldPlaySystemAwakening,
+    snapAwakeningToRest,
+  } = await import("../lib/motion/system-awakening.ts");
+
+  assert.equal(AWAKENING_DURATION, 3.3);
+  assert.deepEqual(AWAKENING_PHASES, {
+    signal: { start: 0.0, end: 0.6 },
+    canalix: { start: 0.6, end: 1.3 },
+    network: { start: 1.3, end: 2.4 },
+    motion: { start: 2.4, end: 3.3 },
+  });
+  assert.deepEqual(NODE_AWAKENING_ORDER, [
+    "devsim-ai",
+    "studentops-ai",
+    "petronarm-ai",
+    "technical-expertise",
+    "about-me",
+    "contact",
+  ]);
+
+  // First-visit vs session replay vs reduced-motion vs Pause Motion vs WebGL fallback
+  assert.equal(
+    shouldPlaySystemAwakening({ reducedMotion: false, userPaused: false, sessionPlayed: false, webglAvailable: true }),
+    true,
+  );
+  assert.equal(
+    shouldPlaySystemAwakening({ reducedMotion: false, userPaused: false, sessionPlayed: true, webglAvailable: true }),
+    false,
+  );
+  assert.equal(
+    shouldPlaySystemAwakening({ reducedMotion: true, userPaused: false, sessionPlayed: false, webglAvailable: true }),
+    false,
+  );
+  assert.equal(
+    shouldPlaySystemAwakening({ reducedMotion: false, userPaused: true, sessionPlayed: false, webglAvailable: true }),
+    false,
+  );
+  assert.equal(
+    shouldPlaySystemAwakening({ reducedMotion: false, userPaused: false, sessionPlayed: false, webglAvailable: false }),
+    false,
+  );
+
+  // Interrupted / skipped animation restores exact resting scene channels
+  const ch = createInitialAwakeningChannels();
+  assert.equal(ch.completed, false);
+  assert.equal(ch.coreScale, 0);
+  assert.equal(ch.cameraPullback, 0);
+  snapAwakeningToRest(ch);
+  assert.deepEqual(ch, createRestingAwakeningChannels());
+
+  // GPU resource disposal & GSAP timeline cleanup verification
+  const coreSrc = readFileSync("components/orbital/CentralCore.tsx", "utf8");
+  assert.match(coreSrc, /pulseRingGeometry\.dispose\(\)/);
+  assert.match(coreSrc, /pulseRingMaterial\.dispose\(\)/);
+  const sceneSrc = readFileSync("components/orbital/OrbitalScene.tsx", "utf8");
+  assert.match(sceneSrc, /tl\.kill\(\)/);
+});

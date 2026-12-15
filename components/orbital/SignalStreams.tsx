@@ -11,6 +11,7 @@ interface SignalStreamsProps {
   reducedMotion: boolean;
   nodePositionsRef: React.MutableRefObject<THREE.Vector3[]>;
   dimmed: boolean;
+  revealRef?: React.MutableRefObject<number>;
 }
 
 const ARC_SAMPLES = 28;
@@ -24,6 +25,7 @@ export function SignalStreams({
   reducedMotion,
   nodePositionsRef,
   dimmed,
+  revealRef,
 }: SignalStreamsProps) {
   const pulseMeshRefs = useRef<(THREE.Mesh | null)[]>([]);
   const phaseRefs = useRef<number[]>(SIGNAL_LINKS.map((_, i) => i * 0.21));
@@ -86,7 +88,8 @@ export function SignalStreams({
     const dt = Math.min(delta, 0.05);
     const lerpRate = reducedMotion ? 1 : 1 - Math.exp(-dt * 5.0);
 
-    const targetVisibility = enabled ? (dimmed ? 0.24 : 1.0) : 0.0;
+    const gate = revealRef ? revealRef.current : 1.0;
+    const targetVisibility = enabled ? (dimmed ? 0.24 : 1.0) * gate : 0.0;
     visibilityRef.current +=
       (targetVisibility - visibilityRef.current) * lerpRate;
 

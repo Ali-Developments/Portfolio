@@ -45,6 +45,9 @@ interface OrbitalCanvasProps {
   resetCounter: number;
   cinematicTrigger: number;
   reducedMotion: boolean;
+  awakeningActive?: boolean;
+  onAwakeningPhase?: (phase: "signal" | "canalix" | "network" | "motion" | "done") => void;
+  onAwakeningComplete?: () => void;
   onHover: (id: DestinationId | null) => void;
   onCoreHoverChange?: (hovered: boolean) => void;
   onSelect: (id: DestinationId) => void;
@@ -63,6 +66,9 @@ export function OrbitalCanvas({
   resetCounter,
   cinematicTrigger,
   reducedMotion,
+  awakeningActive = false,
+  onAwakeningPhase,
+  onAwakeningComplete,
   onHover,
   onCoreHoverChange,
   onSelect,
@@ -149,6 +155,9 @@ export function OrbitalCanvas({
             resetCounter={resetCounter}
             cinematicTrigger={cinematicTrigger}
             reducedMotion={reducedMotion}
+            awakeningActive={awakeningActive}
+            onAwakeningPhase={onAwakeningPhase}
+            onAwakeningComplete={onAwakeningComplete}
             labelRefs={labelRefs}
             onHover={onHover}
             onCoreHover={handleCoreHover}

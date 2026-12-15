@@ -8,6 +8,14 @@ import { DESTINATION_BY_ID, type DestinationId } from "@/config/destinations";
 import type { MotionVariationConfig } from "@/config/motion";
 import { ORBITS } from "@/config/orbital";
 import {
+  AWAKENING_PHASES,
+  NODE_AWAKENING_ORDER,
+  createInitialAwakeningChannels,
+  createRestingAwakeningChannels,
+  snapAwakeningToRest,
+  type AwakeningChannels,
+} from "@/lib/motion/system-awakening";
+import {
   createOrbitQuaternion,
   evaluateOrbitPoint,
   getSemiMinorAxis,
@@ -31,6 +39,9 @@ export interface OrbitalSceneProps {
   resetCounter: number;
   cinematicTrigger: number;
   reducedMotion: boolean;
+  awakeningActive?: boolean;
+  onAwakeningPhase?: (phase: "signal" | "canalix" | "network" | "motion" | "done") => void;
+  onAwakeningComplete?: () => void;
   labelRefs: React.MutableRefObject<ProjectedLabelRefs>;
   onHover: (id: DestinationId | null) => void;
   onCoreHover: (hovered: boolean) => void;
@@ -54,6 +65,9 @@ export function OrbitalScene({
   resetCounter,
   cinematicTrigger,
   reducedMotion,
+  awakeningActive = false,
+  onAwakeningPhase,
+  onAwakeningComplete,
   labelRefs,
   onHover,
   onCoreHover,
@@ -76,6 +90,8 @@ export function OrbitalScene({
   );
   const nodeRevealRefs = useMemo(() => ORBITS.map(() => ({ current: 1 })), []);
   const coreRevealRef = useRef(1);
+  const signalsRevealRef = useRef(1);
+  const awakeningRef = useRef<AwakeningChannels>(createRestingAwakeningChannels());
 
   const nodePositionsRef = useRef<THREE.Vector3[]>(
     useMemo(() => ORBITS.map((orbit) => {
@@ -117,8 +133,182 @@ export function OrbitalScene({
     };
   }, []);
 
-  // Variation C ("Cinematic Orbit") GSAP formation timeline
+  // Centralized Phase 7 System Awakening (3.3s) OR Phase 1 Motion Lab formation timeline
   useEffect(() => {
+    // 1. Phase 7 System Awakening choreography (homepage first visit)
+    if (awakeningActive && !reducedMotion) {
+      const initial = createInitialAwakeningChannels();
+      Object.assign(awakeningRef.current, initial);
+      coreRevealRef.current = 1;
+      signalsRevealRef.current = 0;
+      drawProgressRefs.forEach((ref) => {
+        ref.current = 0;
+      });
+      nodeRevealRefs.forEach((ref) => {
+        ref.current = 0;
+      });
+
+      const ch = awakeningRef.current;
+      const tl = gsap.timeline({
+        onComplete: () => {
+          snapAwakeningToRest(ch);
+          signalsRevealRef.current = 1;
+          onAwakeningPhase?.("done");
+          onAwakeningComplete?.();
+        },
+      });
+
+      // Scene 1 — The Signal (0.0 – 0.6s)
+      tl.call(() => onAwakeningPhase?.("signal"), undefined, 0);
+      tl.to(
+        ch,
+        {
+          signalGlow: 1,
+          duration: 0.45,
+          ease: "power2.out",
+        },
+        AWAKENING_PHASES.signal.start,
+      );
+      tl.to(
+        ch,
+        {
+          pulseRadius: 0.34,
+          pulseOpacity: 0.38,
+          duration: 0.35,
+          ease: "power2.out",
+        },
+        0.22,
+      );
+
+      // Scene 2 — Canalix Awakens (0.6 – 1.3s)
+      tl.call(() => onAwakeningPhase?.("canalix"), undefined, AWAKENING_PHASES.canalix.start);
+      tl.to(
+        ch,
+        {
+          coreScale: 1,
+          duration: 0.52,
+          ease: "power3.out",
+        },
+        0.6,
+      );
+      tl.to(
+        ch,
+        {
+          eyeOpen: 1,
+          duration: 0.38,
+          ease: "power2.out",
+        },
+        0.82,
+      );
+      tl.to(
+        ch,
+        {
+          shellGlint: 1,
+          duration: 0.28,
+          ease: "power2.inOut",
+        },
+        0.92,
+      );
+      tl.to(
+        ch,
+        {
+          shellGlint: 0,
+          duration: 0.24,
+          ease: "power2.out",
+        },
+        1.16,
+      );
+      tl.to(
+        ch,
+        {
+          pulseRadius: 0.56,
+          pulseOpacity: 0.52,
+          duration: 0.26,
+          ease: "power2.out",
+        },
+        1.08,
+      );
+
+      // Scene 3 — Network Formation (1.3 – 2.4s)
+      tl.call(() => onAwakeningPhase?.("network"), undefined, AWAKENING_PHASES.network.start);
+      tl.to(
+        ch,
+        {
+          pulseRadius: 1.15,
+          pulseOpacity: 0,
+          signalGlow: 0.26,
+          duration: 0.95,
+          ease: "power2.out",
+        },
+        1.3,
+      );
+      tl.to(
+        ch,
+        {
+          cameraPullback: 1,
+          duration: 1.85,
+          ease: "power3.inOut",
+        },
+        1.32,
+      );
+
+      NODE_AWAKENING_ORDER.forEach((destId, orderIdx) => {
+        const orbitIdx = ORBITS.findIndex((o) => o.destinationId === destId);
+        if (orbitIdx < 0) return;
+        tl.to(
+          drawProgressRefs[orbitIdx],
+          {
+            current: 1,
+            duration: 0.72,
+            ease: "power2.inOut",
+          },
+          1.32 + orderIdx * 0.08,
+        );
+        tl.to(
+          nodeRevealRefs[orbitIdx],
+          {
+            current: 1,
+            duration: 0.42,
+            ease: "back.out(1.35)",
+          },
+          1.62 + orderIdx * 0.09,
+        );
+      });
+
+      tl.to(
+        signalsRevealRef,
+        {
+          current: 1,
+          duration: 0.55,
+          ease: "power2.out",
+        },
+        1.85,
+      );
+
+      // Scene 4 — Intelligence in Motion (2.4 – 3.3s)
+      tl.call(() => onAwakeningPhase?.("motion"), undefined, AWAKENING_PHASES.motion.start);
+      tl.to(
+        ch,
+        {
+          signalGlow: 0,
+          duration: 0.5,
+          ease: "power2.out",
+        },
+        2.5,
+      );
+      // Ensure timeline finishes cleanly at 3.3s
+      tl.set(ch, { completed: true }, AWAKENING_PHASES.motion.end);
+
+      return () => {
+        tl.kill();
+      };
+    }
+
+    // Snap immediately to final resting state when skipped, completed, or reducedMotion
+    snapAwakeningToRest(awakeningRef.current);
+    signalsRevealRef.current = 1;
+
+    // 2. Phase 1 Motion Lab Variation C ("Cinematic Orbit") formation timeline
     if (!variation.enableCinematicIntro || reducedMotion) {
       coreRevealRef.current = 1;
       drawProgressRefs.forEach((ref) => {
@@ -178,6 +368,9 @@ export function OrbitalScene({
       tl.kill();
     };
   }, [
+    awakeningActive,
+    onAwakeningComplete,
+    onAwakeningPhase,
     variation.enableCinematicIntro,
     cinematicTrigger,
     reducedMotion,
@@ -278,6 +471,8 @@ export function OrbitalScene({
         resetCounter={resetCounter}
         cinematicTrigger={cinematicTrigger}
         reducedMotion={reducedMotion}
+        awakeningActive={awakeningActive}
+        awakeningRef={awakeningRef}
         nodePositionsRef={nodePositionsRef}
         pointerRef={pointerRef}
         assemblyRef={assemblyRef}
@@ -294,6 +489,7 @@ export function OrbitalScene({
           pointerRef={pointerRef}
           reducedMotion={reducedMotion}
           revealProgressRef={coreRevealRef}
+          awakeningRef={awakeningRef}
           onCoreHover={onCoreHover}
           onActivate={onCoreActivate ?? onReset}
         />
@@ -343,6 +539,7 @@ export function OrbitalScene({
           reducedMotion={reducedMotion}
           nodePositionsRef={nodePositionsRef}
           dimmed={hasFocus}
+          revealRef={signalsRevealRef}
         />
       </group>
     </>
