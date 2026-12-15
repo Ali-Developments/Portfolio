@@ -327,8 +327,10 @@ test("error classifier maps Z.AI 1302, Gemini RESOURCE_EXHAUSTED, and empty resp
   );
 });
 
+import { retrieve, selectTopics } from "../lib/canalix/knowledge.ts";
+
 test("missing, malformed, or EEA/UK/CH location headers skip Gemini free-tier (fail closed)", async () => {
-  for (const headerVal of [undefined, "US, DE", "XX", "DE", "GB", "CH"]) {
+  for (const headerVal of [undefined, "US, DE", "XX", "T1", "DE", "GB", "CH"]) {
     const seenUrls = [];
     const prevFetch = globalThis.fetch;
     globalThis.fetch = async (url) => {
@@ -360,7 +362,7 @@ test("missing, malformed, or EEA/UK/CH location headers skip Gemini free-tier (f
     };
 
     try {
-      const handler = gateway(corpus, fullEnv());
+      const handler = gateway(corpus, fullEnv({ VERCEL: "1" }));
       const headers = {
         "content-type": "application/json",
         origin: "https://ali-developments-portfolio.vercel.app",
@@ -380,4 +382,99 @@ test("missing, malformed, or EEA/UK/CH location headers skip Gemini free-tier (f
       globalThis.fetch = prevFetch;
     }
   }
+});
+
+test("x-vercel-ip-country header is ignored outside Vercel runtime (anti-spoofing fail closed)", async () => {
+  const seenUrls = [];
+  const prevFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const href = String(url);
+    seenUrls.push(href);
+    if (href.includes("api.cloudflare.com")) {
+      return Response.json({
+        choices: [{ finish_reason: "stop", message: { content: "{\"verdict\":\"ALLOW\"}" } }],
+        usage: { prompt_tokens: 100, completion_tokens: 6 },
+      });
+    }
+    if (href.includes("api.groq.com")) {
+      return Response.json({
+        choices: [
+          {
+            finish_reason: "stop",
+            message: {
+              content: JSON.stringify({
+                reply: "Ali Mostafa is an AI Engineer specializing in Agentic AI.",
+                sources: ["profile"],
+              }),
+            },
+          },
+        ],
+        usage: { prompt_tokens: 200, completion_tokens: 20 },
+      });
+    }
+    return new Response("unexpected", { status: 500 });
+  };
+
+  try {
+    const handler = gateway(corpus, fullEnv({ VERCEL: undefined }));
+    const req = new Request("https://ali-developments-portfolio.vercel.app/api/ask-ali", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: "https://ali-developments-portfolio.vercel.app",
+        host: "ali-developments-portfolio.vercel.app",
+        "sec-fetch-site": "same-origin",
+        "x-vercel-ip-country": "US",
+      },
+      body: JSON.stringify({ message: "Who is Ali Mostafa?", history: [] }),
+    });
+    const res = await handler(req);
+    assert.equal(res.status, 200);
+    assert.ok(seenUrls.every((u) => !u.includes("generativelanguage.googleapis.com")));
+  } finally {
+    globalThis.fetch = prevFetch;
+  }
+});
+
+test("Cloudflare Workers AI token usage flows through executeTaskWithFailover to neuron accounting", async () => {
+  const prevFetch = globalThis.fetch;
+  globalThis.fetch = async () =>
+    Response.json({
+      choices: [{ finish_reason: "stop", message: { content: "{\"verdict\":\"ALLOW\"}" } }],
+      usage: { prompt_tokens: 1000, completion_tokens: 200 },
+    });
+
+  try {
+    const env = fullEnv({ CANALIX_OUTPUT_JUDGE_PROVIDERS: "cloudflare" });
+    const pool = resolveTaskPool("output_judge", env);
+    const health = createHealthStore();
+    const verdict = await executeTaskWithFailover(
+      "output_judge",
+      pool,
+      health,
+      env,
+      AbortSignal.timeout(5000),
+      512,
+      { message: "Who is Ali?", language: "en", evidence: [] },
+      "Ali Mostafa is an AI Engineer.",
+    );
+    assert.equal(verdict, true);
+    const snap = health.snapshot().find((s) => s.providerId === "cloudflare");
+    assert.ok(snap && snap.estimatedNeuronsToday > 0, "Expected non-zero Cloudflare neuron accounting");
+  } finally {
+    globalThis.fetch = prevFetch;
+  }
+});
+
+test("Azure skills query preserves Azure evidence across experience and expertise within budget", () => {
+  const query = "What are Ali Mostafa Azure skills?";
+  const topics = selectTopics({ message: query, history: [] });
+  assert.ok(topics.includes("experience"));
+  assert.ok(topics.includes("expertise"));
+  const evidence = retrieve(topics, corpus, query, 1750);
+  assert.equal(evidence.length, 2);
+  const totalLen = evidence.reduce((sum, d) => sum + d.text.length, 0);
+  assert.ok(totalLen <= 1750, `Expected <= 1750 chars, got ${totalLen}`);
+  assert.match(evidence.find((d) => d.topic === "experience")?.text ?? "", /Azure/i);
+  assert.match(evidence.find((d) => d.topic === "expertise")?.text ?? "", /Azure/i);
 });

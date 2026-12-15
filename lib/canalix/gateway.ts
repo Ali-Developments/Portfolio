@@ -179,7 +179,8 @@ export function gateway(corpus: Evidence[], env: NodeJS.ProcessEnv, factory?: Fa
         return fail(503, "PROVIDER_UNAVAILABLE", lang);
       }
       stage = "GUARD_UNAVAILABLE";
-      const countryCode = request.headers.get("x-vercel-ip-country");
+      // Trust x-vercel-ip-country only when Vercel's edge proxy sets it (VERCEL === "1").
+      const countryCode = env.VERCEL === "1" ? request.headers.get("x-vercel-ip-country") : null;
       const providers = factory?.(signal, budget.tokens) ??
         (bindMulti
           ? bindMulti(signal, budget.tokens, countryCode)

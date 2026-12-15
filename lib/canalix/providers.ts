@@ -3,7 +3,7 @@ import type { Evidence } from "./knowledge.ts";
 import catalog from "./scope.generated.json" with { type: "json" };
 import corpus from "./corpus.generated.json" with { type: "json" };
 import { validateScope } from "./scope.ts";
-import { emit, readUsage } from "./telemetry.ts";
+import { emit, readUsage, type Usage } from "./telemetry.ts";
 
 const trustedScope = validateScope(catalog, corpus).map(({ topic, label }) => `${topic}:${label}`).join("; ");
 const approvedEntities = "Qualidev(Azure AI Intern,non-certified AZ-900/AI-900/AI-102/AZ-104);IEEE SCU;NINU;LangChain Learning Journey;DevSim AI;StudentOps AI;PetroNarm AI;PDCO;ICEISIS 2026";
@@ -299,6 +299,7 @@ export function guardAdapter(
   env: NodeJS.ProcessEnv,
   signal: AbortSignal,
   stageOverride?: "input" | "output",
+  onUsage?: (usage: Usage) => void,
 ): Providers["guard"] {
   const budget = limits(env);
   const stagePrefix = stageOverride === "input" ? "GUARD_INPUT_" : stageOverride === "output" ? "GUARD_OUTPUT_" : "";
@@ -348,6 +349,7 @@ export function guardAdapter(
       extra,
       stage,
     );
+    onUsage?.(usage);
     const verdict = parseGuardVerdict(content);
     if (verdict === null) {
       emit(env, {
@@ -375,7 +377,13 @@ export function guardAdapter(
   };
 }
 
-export function primaryAdapter(env: NodeJS.ProcessEnv, signal: AbortSignal, tokens: number, allowLoopback = false): Providers["generate"] {
+export function primaryAdapter(
+  env: NodeJS.ProcessEnv,
+  signal: AbortSignal,
+  tokens: number,
+  allowLoopback = false,
+  onUsage?: (usage: Usage) => void,
+): Providers["generate"] {
   const model = env.LLM_MODEL?.trim() ?? "";
   const call = completion(env, "LLM", signal, allowLoopback);
   return async question => {
@@ -390,6 +398,7 @@ export function primaryAdapter(env: NodeJS.ProcessEnv, signal: AbortSignal, toke
       {},
       "input",
     );
+    onUsage?.(usage);
     emit(env, {
       event: "generate",
       provider: host,

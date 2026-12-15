@@ -1,4 +1,4 @@
-import { emit, readUsage, type Usage } from "./telemetry.ts";
+import { emit, type Usage } from "./telemetry.ts";
 import { estimateCloudflareNeurons } from "./neurons.ts";
 import {
   guardAdapter,
@@ -281,6 +281,7 @@ function invokeRoute(
   tokens: number,
   question: Question,
   answer?: string,
+  onUsage?: (usage: Usage) => void,
 ): Promise<boolean | string> {
   if (route.task === "generate") {
     return primaryAdapter(
@@ -293,6 +294,8 @@ function invokeRoute(
       },
       attemptSignal,
       tokens,
+      false,
+      onUsage,
     )(question);
   }
 
@@ -312,6 +315,7 @@ function invokeRoute(
     },
     attemptSignal,
     stage,
+    onUsage,
   )(question, answer);
 }
 
@@ -365,6 +369,13 @@ export async function executeTaskWithFailover<T extends boolean | string>(
     const started = Date.now();
 
     try {
+      if (
+        env.VERCEL_ENV === "preview" &&
+        env.CANALIX_PREVIEW_FAULT_INJECT_PROVIDER?.trim().toLowerCase() === route.providerId
+      ) {
+        throw new ProviderHttpError(503, "preview_fault_injected", null);
+      }
+      let attemptUsage: Usage = {};
       const result = (await executor(
         route,
         env,
@@ -372,8 +383,11 @@ export async function executeTaskWithFailover<T extends boolean | string>(
         tokens,
         question,
         answer,
+        (u) => {
+          attemptUsage = u;
+        },
       )) as T;
-      health.recordSuccess(route, Date.now() - started, readUsage(null), Date.now());
+      health.recordSuccess(route, Date.now() - started, attemptUsage, Date.now());
       return result;
     } catch (error) {
       if (requestSignal.aborted) throw error;
