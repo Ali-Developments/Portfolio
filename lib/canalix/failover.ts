@@ -405,17 +405,33 @@ export function createMultiProviderRouter(env: NodeJS.ProcessEnv, sharedHealth =
   const generationPool = resolveTaskPool("generate", env);
   const outputPool = resolveTaskPool("output_judge", env);
 
-  return (signal: AbortSignal, tokens: number): Providers => {
-    if (!inputPool.length || !outputPool.length) {
+  const RESTRICTED_GEMINI_COUNTRIES = new Set([
+    "AT", "BE", "BG", "CH", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR",
+    "GB", "GR", "HR", "HU", "IE", "IS", "IT", "LI", "LT", "LU", "LV", "MT",
+    "NL", "NO", "PL", "PT", "RO", "SE", "SI", "SK",
+  ]);
+
+  const filterForCountry = (pool: ResolvedProviderRoute[], countryCode?: string | null) => {
+    const code = countryCode?.trim().toUpperCase();
+    if (!code || !RESTRICTED_GEMINI_COUNTRIES.has(code)) return pool;
+    return pool.filter((r) => r.providerId !== "gemini");
+  };
+
+  return (signal: AbortSignal, tokens: number, countryCode?: string | null): Providers => {
+    const activeIn = filterForCountry(inputPool, countryCode);
+    const activeGen = filterForCountry(generationPool, countryCode);
+    const activeOut = filterForCountry(outputPool, countryCode);
+
+    if (!activeIn.length || !activeOut.length) {
       throw Error("No security judge providers configured");
     }
-    if (!generationPool.length) {
+    if (!activeGen.length) {
       throw Error("No conversational generation providers configured");
     }
     return {
       guard: (question, answer) => {
         const task: CanalixTask = answer === undefined ? "input_judge" : "output_judge";
-        const pool = task === "input_judge" ? inputPool : outputPool;
+        const pool = task === "input_judge" ? activeIn : activeOut;
         return executeTaskWithFailover<boolean>(
           task,
           pool,
@@ -430,7 +446,7 @@ export function createMultiProviderRouter(env: NodeJS.ProcessEnv, sharedHealth =
       generate: (question) =>
         executeTaskWithFailover<string>(
           "generate",
-          generationPool,
+          activeGen,
           sharedHealth,
           env,
           signal,

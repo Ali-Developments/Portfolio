@@ -179,9 +179,10 @@ export function gateway(corpus: Evidence[], env: NodeJS.ProcessEnv, factory?: Fa
         return fail(503, "PROVIDER_UNAVAILABLE", lang);
       }
       stage = "GUARD_UNAVAILABLE";
+      const countryCode = request.headers.get("x-vercel-ip-country");
       const providers = factory?.(signal, budget.tokens) ??
         (bindMulti
-          ? bindMulti(signal, budget.tokens)
+          ? bindMulti(signal, budget.tokens, countryCode)
           : {
               guard: bindGuard!(signal),
               generate: routerAdapter(env, signal, budget.tokens),

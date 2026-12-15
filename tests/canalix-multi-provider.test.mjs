@@ -46,13 +46,21 @@ function postJson(body) {
   });
 }
 
-test("registry resolves all 7 providers and skips missing credentials safely", () => {
+test("registry resolves verified default pool (4) and all 7 when explicitly listed, skipping missing credentials", () => {
   const full = fullEnv();
   for (const task of ["input_judge", "generate", "output_judge"]) {
-    const pool = resolveTaskPool(task, full);
-    assert.equal(pool.length, 7);
-    assert.deepEqual(new Set(pool.map(r => r.providerId)), new Set(ALL_PROVIDER_IDS));
+    const defaultPool = resolveTaskPool(task, full);
+    assert.equal(defaultPool.length, 4);
+    assert.deepEqual(
+      new Set(defaultPool.map(r => r.providerId)),
+      new Set(["groq", "gemini", "cloudflare", "openrouter"]),
+    );
   }
+  const all7Pool = resolveTaskPool(
+    "generate",
+    fullEnv({ CANALIX_GENERATION_PROVIDERS: ALL_PROVIDER_IDS.join(",") }),
+  );
+  assert.equal(all7Pool.length, 7);
 
   const partial = resolveTaskPool("generate", {
     NODE_ENV: "test",
@@ -317,4 +325,56 @@ test("error classifier maps Z.AI 1302, Gemini RESOURCE_EXHAUSTED, and empty resp
     classifyProviderError(new Error("truncated")).category,
     "malformed_output",
   );
+});
+
+test("EEA/UK/CH visitors automatically skip Gemini free-tier and fail over to Cloudflare/Groq", async () => {
+  const seenUrls = [];
+  const prevFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const href = String(url);
+    seenUrls.push(href);
+    if (href.includes("api.cloudflare.com")) {
+      return Response.json({
+        choices: [{ finish_reason: "stop", message: { content: "{\"verdict\":\"ALLOW\"}" } }],
+        usage: { prompt_tokens: 100, completion_tokens: 6 },
+      });
+    }
+    if (href.includes("api.groq.com")) {
+      return Response.json({
+        choices: [
+          {
+            finish_reason: "stop",
+            message: {
+              content: JSON.stringify({
+                reply: "Ali Mostafa is an AI Engineer specializing in Agentic AI.",
+                sources: ["profile"],
+              }),
+            },
+          },
+        ],
+        usage: { prompt_tokens: 200, completion_tokens: 20 },
+      });
+    }
+    return new Response("unexpected", { status: 500 });
+  };
+
+  try {
+    const handler = gateway(corpus, fullEnv());
+    const req = new Request("https://ali-developments-portfolio.vercel.app/api/ask-ali", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: "https://ali-developments-portfolio.vercel.app",
+        host: "ali-developments-portfolio.vercel.app",
+        "sec-fetch-site": "same-origin",
+        "x-vercel-ip-country": "DE",
+      },
+      body: JSON.stringify({ message: "Who is Ali Mostafa?", history: [] }),
+    });
+    const res = await handler(req);
+    assert.equal(res.status, 200);
+    assert.ok(seenUrls.every((u) => !u.includes("generativelanguage.googleapis.com")));
+  } finally {
+    globalThis.fetch = prevFetch;
+  }
 });

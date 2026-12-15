@@ -100,10 +100,9 @@ const STRICT_JSON_SCHEMA_MODELS = new Set([
   "qwen/qwen3.8-27b",
   "@cf/openai/gpt-oss-20b",
   "@cf/openai/gpt-oss-120b",
-  "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
-  "gemini-2.0-flash",
-  "gemini-2.0-flash-lite",
+  "gemini-3.5-flash-lite",
+  "gemini-3.5-flash",
+  "gemini-3.8-flash",
 ]);
 
 export function guardResponseFormat(model: string) {

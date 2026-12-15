@@ -59,9 +59,9 @@ export const ALL_PROVIDER_IDS: readonly CanalixProviderId[] = [
 ] as const;
 
 export const DEFAULT_POOL_ORDER: Record<CanalixTask, readonly CanalixProviderId[]> = {
-  input_judge: ["gemini", "cloudflare", "openrouter", "groq", "sambanova", "zai", "typhoon"],
-  generate: ["groq", "gemini", "cloudflare", "sambanova", "zai", "typhoon", "openrouter"],
-  output_judge: ["gemini", "cloudflare", "openrouter", "groq", "sambanova", "zai", "typhoon"],
+  input_judge: ["gemini", "cloudflare", "groq", "openrouter"],
+  generate: ["groq", "gemini", "cloudflare", "openrouter"],
+  output_judge: ["cloudflare", "gemini", "groq", "openrouter"],
 };
 
 export const PROVIDER_REGISTRY: Record<CanalixProviderId, ProviderRegistryEntry> = {
@@ -89,7 +89,7 @@ export const PROVIDER_REGISTRY: Record<CanalixProviderId, ProviderRegistryEntry>
     quotaScope: "model_specific",
     freeTierSummary: "Free developer tier with model-specific RPM/TPM/RPD (e.g. Safeguard 2,000 TPM / 100 RPD; OSS 20B / Qwen 3.8 higher TPM).",
     dataPolicyNote: "Supports ZDR configuration on Groq account.",
-    defaultTimeoutMs: 6000,
+    defaultTimeoutMs: 5500,
   },
   gemini: {
     id: "gemini",
@@ -98,22 +98,21 @@ export const PROVIDER_REGISTRY: Record<CanalixProviderId, ProviderRegistryEntry>
     credentialKeys: ["GEMINI_API_KEY"],
     supportedTasks: ["input_judge", "generate", "output_judge"],
     defaultModels: {
-      input_judge: "gemini-2.5-flash-lite",
-      generate: "gemini-2.5-flash",
-      output_judge: "gemini-2.5-flash",
+      input_judge: "gemini-3.5-flash-lite",
+      generate: "gemini-3.5-flash-lite",
+      output_judge: "gemini-3.5-flash-lite",
     },
     approvedFreeModels: [
-      "gemini-2.5-flash",
-      "gemini-2.5-flash-lite",
-      "gemini-2.0-flash",
-      "gemini-2.0-flash-lite",
+      "gemini-3.5-flash-lite",
+      "gemini-3.5-flash",
+      "gemini-3.8-flash",
     ],
     contextLimit: 1048576,
     structuredOutput: "json_schema",
     quotaScope: "model_specific",
-    freeTierSummary: "Google AI Studio $0 free tier per-model RPM/TPM/RPD.",
-    dataPolicyNote: "Free tier inputs may be reviewed/used by Google; use only with public portfolio data, never private data.",
-    defaultTimeoutMs: 7000,
+    freeTierSummary: "Google AI Studio $0 free tier per-model RPM/TPM/RPD (verified on gemini-3.5-flash-lite).",
+    dataPolicyNote: "Free tier inputs may be reviewed by Google and are restricted for EEA/UK/CH visitors; public portfolio data only + geo-skip.",
+    defaultTimeoutMs: 5500,
   },
   cloudflare: {
     id: "cloudflare",
@@ -137,7 +136,7 @@ export const PROVIDER_REGISTRY: Record<CanalixProviderId, ProviderRegistryEntry>
     quotaScope: "account_neurons_daily",
     freeTierSummary: "10,000 free Neurons/day across Workers AI (resets 00:00 UTC).",
     dataPolicyNote: "Serverless Workers AI endpoint; avoid sending private credentials.",
-    defaultTimeoutMs: 7500,
+    defaultTimeoutMs: 6500,
   },
   openrouter: {
     id: "openrouter",
@@ -146,23 +145,23 @@ export const PROVIDER_REGISTRY: Record<CanalixProviderId, ProviderRegistryEntry>
     credentialKeys: ["OPENROUTER_API_KEY"],
     supportedTasks: ["input_judge", "generate", "output_judge"],
     defaultModels: {
-      input_judge: "meta-llama/llama-3.3-70b-instruct:free",
-      generate: "meta-llama/llama-3.3-70b-instruct:free",
-      output_judge: "meta-llama/llama-3.3-70b-instruct:free",
+      input_judge: "z-ai/glm-5.3:free",
+      generate: "z-ai/glm-5.3:free",
+      output_judge: "z-ai/glm-5.3:free",
     },
     approvedFreeModels: [
+      "z-ai/glm-5.3:free",
+      "~z-ai/glm-latest:free",
+      "scaledown/toolcall:free",
       "google/gemma-4-31b-it:free",
       "meta-llama/llama-3.3-70b-instruct:free",
-      "google/gemma-3-27b-it:free",
-      "qwen/qwen3-32b:free",
-      "mistralai/mistral-small-3.1-24b-instruct:free",
     ],
     contextLimit: 32768,
     structuredOutput: "json_object",
     quotaScope: "account_shared",
-    freeTierSummary: "Shared account-wide free-model RPM/RPD limits (:free models only).",
+    freeTierSummary: "Shared account-wide free-model RPM/RPD limits (:free models only; subject to upstream 429).",
     dataPolicyNote: "Subject to ZDR and upstream free-model provider policies.",
-    defaultTimeoutMs: 7000,
+    defaultTimeoutMs: 5500,
   },
   sambanova: {
     id: "sambanova",
