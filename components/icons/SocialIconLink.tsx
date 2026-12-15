@@ -77,10 +77,10 @@ function renderPlatformSvg(platform: SocialPlatform) {
           <path
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.75"
+            strokeWidth="2.2"
             strokeLinecap="round"
             strokeLinejoin="round"
-            d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m-12 0h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm0 5h16"
+            d="M15.5 14.2a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4Zm2.7-2.7v2.7h-8.1c-.4 2.3-1.7 3.8-4.1 4.3"
           />
         </svg>
       );
@@ -124,6 +124,20 @@ function renderPlatformSvg(platform: SocialPlatform) {
         </svg>
       );
   }
+}
+
+export function PlatformIcon({
+  platform,
+  className = "",
+}: {
+  platform: SocialPlatform;
+  className?: string;
+}) {
+  return (
+    <span className={`inline-flex items-center justify-center ${className}`.trim()}>
+      {renderPlatformSvg(platform)}
+    </span>
+  );
 }
 
 export function SocialIconLink({
