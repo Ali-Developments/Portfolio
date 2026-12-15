@@ -129,8 +129,10 @@ test("hover travel is independent of frame partitioning", () => {
 });
 
 test("portrait framing and tier boundaries", () => {
-  const metrics = width => getSceneMetricsForViewport(width, 844);
-  assert.equal(metrics(390).cameraPosition[2], 16.4);
+  const metrics = (width, height = 844) => getSceneMetricsForViewport(width, height);
+  assert.equal(metrics(390).cameraPosition[2], 14.2);
+  assert.equal(metrics(320, 568).cameraPosition[2], 13.0);
+  assert.equal(metrics(700, 390).cameraPosition[2], 11.4);
   assert.deepEqual([767, 768, 1099, 1100].map(w => metrics(w).tier),
     ["mobile", "tablet", "tablet", "desktop"]);
 });

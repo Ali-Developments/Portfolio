@@ -19,6 +19,7 @@ interface ProjectedLabelsProps {
     subtitle?: string;
   };
   isMobile: boolean;
+  onSelect?: (id: DestinationId) => void;
 }
 
 export function ProjectedLabels({
@@ -29,6 +30,7 @@ export function ProjectedLabels({
   coreFocused = false,
   coreLabel,
   isMobile,
+  onSelect,
 }: ProjectedLabelsProps) {
   const activeId = selectedId ?? hoveredId;
   const showCoreLabel = coreHovered || coreFocused;
@@ -49,7 +51,7 @@ export function ProjectedLabels({
         const isActive = hoveredId === dest.id || selectedId === dest.id;
         const isDimmed = (activeId !== null && !isActive) || showCoreLabel;
         const isSelected = selectedId === dest.id;
-        const visible = (!isMobile || hoveredId === dest.id) && !isSelected && !coreFocused;
+        const visible = !isSelected && !coreFocused;
 
         return (
           <div
@@ -59,11 +61,15 @@ export function ProjectedLabels({
             }}
             className="projected-node-label"
             data-active={isActive ? "true" : "false"}
+            data-mobile={isMobile ? "true" : "false"}
+            onClick={isMobile && visible && onSelect ? () => onSelect(dest.id) : undefined}
             style={{
               position: "absolute",
               top: 0,
               left: 0,
-              opacity: visible ? (isActive ? 1 : isDimmed ? 0.2 : 0.8) : 0,
+              pointerEvents: isMobile && visible ? "auto" : "none",
+              cursor: isMobile && visible ? "pointer" : "default",
+              opacity: visible ? (isActive ? 1 : isDimmed ? 0.2 : 0.88) : 0,
               transition:
                 "opacity 240ms var(--ease-architectural)",
               willChange: "transform",

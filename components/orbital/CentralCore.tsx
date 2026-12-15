@@ -16,6 +16,7 @@ interface CentralCoreProps {
   showCanalixCore?: boolean;
   pointerRef?: React.MutableRefObject<{ x: number; y: number }>;
   reducedMotion: boolean;
+  isMobile?: boolean;
   revealProgressRef: React.MutableRefObject<number>;
   awakeningRef?: React.MutableRefObject<AwakeningChannels>;
   onCoreHover: (hovered: boolean) => void;
@@ -72,6 +73,7 @@ export function CentralCore({
   showCanalixCore = false,
   pointerRef,
   reducedMotion,
+  isMobile = false,
   revealProgressRef,
   awakeningRef,
   onCoreHover,
@@ -349,7 +351,8 @@ export function CentralCore({
     }
 
     if (showCanalixCore && canalixGroupRef.current) {
-      const bodyScale = isAwakening && awakening ? awakening.coreScale : 1;
+      const mobileProminence = isMobile ? 1.18 : 1;
+      const bodyScale = (isAwakening && awakening ? awakening.coreScale : 1) * mobileProminence;
       canalixGroupRef.current.scale.setScalar(bodyScale);
 
       const targetY = reducedMotion

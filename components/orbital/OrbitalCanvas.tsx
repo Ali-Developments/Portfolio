@@ -175,6 +175,7 @@ export function OrbitalCanvas({
           coreFocused={coreFocused}
           coreLabel={coreLabel}
           isMobile={metrics.tier === "mobile"}
+          onSelect={onSelect}
         />
       </div>
       {contextLost && fallback}

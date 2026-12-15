@@ -38,26 +38,28 @@ export function getSceneMetricsForViewport(
   const aspect = width / Math.max(height, 1);
 
   if (width < 768) {
+    const mobileZ = aspect < 0.52 ? 14.2 : aspect < 0.72 ? 13.0 : 11.4;
     return {
       tier: "mobile",
-      cameraPosition: [0, 0.12, aspect < 0.65 ? 16.4 : 12.6],
-      fov: 44,
+      cameraPosition: [0, 0.08, mobileZ],
+      fov: 45,
       dpr: [1, 1.5],
       orbitTubularSegments: 112,
-      orbitalScale: 0.84,
+      orbitalScale: 0.9,
       focusScreenOffsetX: 0,
-      focusScreenOffsetY: -0.65,
+      focusScreenOffsetY: -0.55,
     };
   }
 
   if (width < 1100) {
+    const isShortLandscape = height < 520;
     return {
       tier: "tablet",
-      cameraPosition: [0, 0.1, 12.6],
+      cameraPosition: [0, 0.1, isShortLandscape ? 14.4 : 12.6],
       fov: 42,
       dpr: [1, 1.75],
       orbitTubularSegments: 144,
-      orbitalScale: 0.86,
+      orbitalScale: isShortLandscape ? 0.72 : 0.86,
       focusScreenOffsetX: 0.72,
       focusScreenOffsetY: 0,
     };
