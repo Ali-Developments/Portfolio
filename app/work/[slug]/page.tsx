@@ -6,6 +6,7 @@ import {
   type CaseStudySlug,
 } from "@/config/case-studies";
 import { DestinationShell } from "@/components/portfolio/DestinationShell";
+import { PetroNarmCaseStudy } from "@/components/portfolio/PetroNarmCaseStudy";
 import { ProjectEditorialBody } from "@/components/portfolio/ProjectEditorialBody";
 
 export function generateStaticParams(): { slug: CaseStudySlug }[] {
@@ -58,10 +59,17 @@ export default async function ProjectPage({
       environment={environmentBySlug[study.slug]}
       companionContext={study.slug}
     >
-      <ProjectEditorialBody
-        study={study}
-        nextStudy={{ slug: nextStudy.slug, name: nextStudy.name }}
-      />
+      {study.slug === "petronarm-ai" ? (
+        <PetroNarmCaseStudy
+          study={study}
+          nextStudy={{ slug: nextStudy.slug, name: nextStudy.name }}
+        />
+      ) : (
+        <ProjectEditorialBody
+          study={study}
+          nextStudy={{ slug: nextStudy.slug, name: nextStudy.name }}
+        />
+      )}
     </DestinationShell>
   );
 }

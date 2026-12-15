@@ -33,6 +33,7 @@ export interface FlagshipCaseStudy {
   technicalLine: string;
   tags: readonly string[];
   localVideoSrc?: string;
+  videoModalKicker?: string;
   demoThumbnailSrc?: string;
   demoThumbnailAlt?: string;
   problem: string;
@@ -430,6 +431,11 @@ export const FLAGSHIP_CASE_STUDIES: readonly FlagshipCaseStudy[] = [
       "Pydantic v2",
       "Safety HITL Gate",
     ],
+    localVideoSrc: "/videos/petronarm-ai.mp4",
+    demoThumbnailSrc: "/images/projects/petronarm/demo-thumbnail.jpg",
+    demoThumbnailAlt:
+      "PetroNarm AI conceptual overview showing produced-water treatment facility monitoring and control-room analytics concept",
+    videoModalKicker: "Conceptual Project Overview",
     problem:
       "Upstream oil and gas extraction produces large volumes of complex Produced Water containing high salinity (TDS), hydrocarbons, and suspended solids. Evaluating whether to treat for reuse or pay for deep-well disposal requires coordinating water chemistry, treatment train constraints, cost uncertainty, and strict safety accountability.",
     solution:

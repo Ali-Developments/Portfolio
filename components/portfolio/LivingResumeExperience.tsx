@@ -385,6 +385,16 @@ export function LivingResumeExperience() {
                           Watch Product Demo
                         </button>
                       )}
+                      {project.externalDemoHref && (
+                        <a
+                          href={project.externalDemoHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="resume-action-link"
+                        >
+                          Demo Link ↗
+                        </a>
+                      )}
                     </div>
                   )}
                 </article>
