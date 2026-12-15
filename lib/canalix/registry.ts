@@ -61,7 +61,7 @@ export const ALL_PROVIDER_IDS: readonly CanalixProviderId[] = [
 export const DEFAULT_POOL_ORDER: Record<CanalixTask, readonly CanalixProviderId[]> = {
   input_judge: ["gemini", "cloudflare", "groq", "openrouter"],
   generate: ["groq", "gemini", "cloudflare", "openrouter"],
-  output_judge: ["cloudflare", "gemini", "groq", "openrouter"],
+  output_judge: ["groq", "cloudflare", "gemini", "openrouter"],
 };
 
 export const PROVIDER_REGISTRY: Record<CanalixProviderId, ProviderRegistryEntry> = {

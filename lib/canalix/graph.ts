@@ -1,10 +1,10 @@
 import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
 import { detectMessageLanguage, validateAskAliRequest, type AskAliRequest, type AskAliResponse } from "../ask-ali/contract.ts";
-import { classifyAssistantIntent, hasUnsafeControlChars, restricted, retrieve, selectTopics, type Evidence } from "./knowledge.ts";
+import { classifyAssistantIntent, classifyOutOfScopeIntent, hasUnsafeControlChars, isEgyptianArabic, restricted, retrieve, selectTopics, type Evidence } from "./knowledge.ts";
 import type { Providers, limits } from "./providers.ts";
 
 type Budget = ReturnType<typeof limits>;
-type Outcome = "invalid" | "protected" | "unverified" | "unknown" | "approved" | "assistant";
+type Outcome = "invalid" | "protected" | "out_of_scope" | "unverified" | "unknown" | "approved" | "assistant";
 const State = Annotation.Root({
   raw: Annotation<unknown>(),
   input: Annotation<AskAliRequest>(),
@@ -42,6 +42,18 @@ function stripJsonFence(raw: string): string {
   return match ? match[1].trim() : trimmed;
 }
 
+function matchesRequestedLanguage(reply: string, language: "en" | "ar"): boolean {
+  const arabicWords = (reply.match(/[\u0621-\u064A\u066E-\u06D3]{2,}/g) ?? []).length;
+  const arabicLetters = (reply.match(/[\u0621-\u064A\u066E-\u06D3]/g) ?? []).length;
+  const latinLetters = (reply.match(/[A-Za-z]/g) ?? []).length;
+  const total = arabicLetters + latinLetters;
+  if (total === 0) return false;
+  if (language === "ar") {
+    return arabicWords >= 3 && arabicLetters >= 8 && arabicLetters / total >= 0.2;
+  }
+  return latinLetters >= 6 && latinLetters / total >= 0.5;
+}
+
 function parseDraft(s: S): AskAliResponse | null {
   try {
     const parsed = JSON.parse(stripJsonFence(s.draft));
@@ -50,6 +62,7 @@ function parseDraft(s: S): AskAliResponse | null {
     if (typeof reply !== "string" || !reply.trim() || reply.length > 1800 ||
         hasUnsafeControlChars(reply) || restricted(reply) ||
         /[<>\[\]{}]|https?:|www\./i.test(reply) ||
+        !matchesRequestedLanguage(reply, s.language) ||
         !Array.isArray(sources) || !sources.length || sources.length > 3 ||
         sources.some(id => typeof id !== "string" || !s.evidence.some(doc => doc.topic === id))) return null;
     const uniqueSources = [...new Set(sources as string[])];
@@ -91,14 +104,19 @@ export function workflow(corpus: Evidence[], providers: Providers, budget: Budge
     })
     .addNode("context", s => ({ topics: selectTopics(s.input) }))
     .addNode("retrieve", s => ({ evidence: retrieve(s.topics, corpus, s.input.message) }))
-    .addNode("assess", s => s.evidence.length ? {} : unknown)
+    .addNode("assess", s => {
+      if (s.evidence.length) return {};
+      return classifyOutOfScopeIntent(s.input.message) ? { outcome: "out_of_scope" as const } : unknown;
+    })
     .addNode("generate", async s => {
       signal.throwIfAborted();
       const draft = await providers.generate(question(s));
       return { draft };
     })
     .addNode("verify", async s => {
-      if (s.draft === "UNKNOWN") return unknown;
+      if (s.draft === "UNKNOWN") {
+        return classifyOutOfScopeIntent(s.input.message) ? { outcome: "out_of_scope" as const } : unknown;
+      }
       const final = parseDraft(s);
       if (!final) return { outcome: "unverified" as const };
       signal.throwIfAborted();
@@ -109,11 +127,28 @@ export function workflow(corpus: Evidence[], providers: Providers, budget: Budge
     .addNode("format", s => {
       if (s.final) return { final: s.final };
       const ar = s.language === "ar";
-      const reply = s.outcome === "unknown"
-        ? ar ? "لا تتوفر لدي معلومات معتمدة كافية للإجابة عن هذا السؤال." : "I don’t have enough approved information to answer that."
-        : s.outcome === "unverified"
-          ? ar ? "تعذر التحقق من إجابة مناسبة لهذا السؤال حالياً. يمكنك إعادة صياغة سؤالك حول أعمال علي." : "I couldn’t verify a grounded answer for that right now. Please try rephrasing your question about Ali’s work."
-          : ar ? "لا أستطيع تلبية هذا الطلب. يمكنك سؤالي عن مشاريع علي مصطفى العامة أو خبراته أو مهاراته التقنية." : "I can’t share or verify that request. Please ask about Ali Mostafa’s public projects, technical expertise, education, or experience.";
+      const eg = ar && isEgyptianArabic(s.input?.message ?? "");
+      const reply = s.outcome === "out_of_scope"
+        ? eg
+          ? "أنا مساعد مهني لملف علي مصطفى، فمعنديش معلومات عن حياته الشخصية. أقدر أساعدك في شغله في هندسة الذكاء الاصطناعي، مشاريعه زي DevSim AI وStudentOps AI وPetroNarm AI، أو تدريبه في Qualidev — تحب تسأل عن إيه؟"
+          : ar
+            ? "أنا مساعد مهني لملف علي مصطفى، ولا أغطي المعلومات الشخصية. يسعدني مساعدتك في مشاريعه أو خبراته في هندسة الذكاء الاصطناعي أو تعليمه — عن أي مجال تود الاستفسار؟"
+            : "I’m Ali Mostafa’s portfolio assistant, so I only cover his public professional work rather than personal life. Would you like to explore his AI engineering projects, Qualidev internship, or technical expertise?"
+        : s.outcome === "unknown"
+          ? eg
+            ? "معنديش معلومات معتمدة كافية عن النقطة دي تحديداً. تحب تسألني عن مشاريع علي (DevSim AI، StudentOps AI، PetroNarm AI) أو تدريبه في Qualidev أو مهاراته التقنية؟"
+            : ar
+              ? "لا تتوفر لدي معلومات معتمدة كافية للإجابة عن هذا السؤال. يمكنك سؤالي عن مشاريع علي أو خبراته أو مهاراته التقنية."
+              : "I don’t have enough approved information to answer that. Would you like to ask about Ali’s projects, Qualidev internship, or technical expertise?"
+          : s.outcome === "unverified"
+            ? eg
+              ? "مقدرتش أتحقق من إجابة دقيقة وموثقة للسؤال ده دلوقتي. ممكن تصيغ سؤالك بشكل أوضح عن شغل علي أو مشاريعه؟"
+              : ar
+                ? "تعذر التحقق من إجابة مناسبة لهذا السؤال حالياً. يمكنك إعادة صياغة سؤالك حول أعمال علي."
+                : "I couldn’t verify a grounded answer for that right now. Please try rephrasing your question about Ali’s work."
+            : ar
+              ? "لا أستطيع تلبية هذا الطلب. يمكنك سؤالي عن مشاريع علي مصطفى العامة أو خبراته أو مهاراته التقنية."
+              : "I can’t share or verify that request. Please ask about Ali Mostafa’s public projects, technical expertise, education, or experience.";
       return { final: { reply, language: s.language, mode: "live" as const, presentationState: "protected" as const } };
     })
     .addEdge(START, "validate")
