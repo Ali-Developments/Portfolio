@@ -38,14 +38,30 @@ export function getSceneMetricsForViewport(
   const aspect = width / Math.max(height, 1);
 
   if (width < 768) {
+    const safeHeight = Math.max(height, 1);
     const mobileZ = aspect < 0.52 ? 14.2 : aspect < 0.72 ? 13.0 : 11.4;
+    const fovRad = (45 * Math.PI) / 180;
+    const halfHWorld = mobileZ * Math.tan(fovRad * 0.5);
+    const halfWWorld = halfHWorld * (width / safeHeight);
+
+    // Complete 3D orbital assembly bound (max semi-major radius 3.28 + node halo 0.16 + breathing)
+    const assemblyBoundRadius = 3.44;
+    const horizontalMarginPx = 22;
+    const usableHalfWidthRatio = Math.max(0.5, (width - horizontalMarginPx * 2) / width);
+    const availHalfHeightRatio = Math.max(0.45, (safeHeight * 0.5 - 92) / (safeHeight * 0.5));
+
+    const fitScaleX = (halfWWorld * usableHalfWidthRatio) / assemblyBoundRadius;
+    const fitScaleY = (halfHWorld * availHalfHeightRatio) / assemblyBoundRadius;
+    // Reduce baseline mobile orbital scale by ~10% (from 0.9 to 0.81) and clamp dynamically to viewport bounds
+    const orbitalScale = Number(Math.min(0.81, fitScaleX, fitScaleY).toFixed(3));
+
     return {
       tier: "mobile",
-      cameraPosition: [0, 0.08, mobileZ],
+      cameraPosition: [0, 0.14, mobileZ],
       fov: 45,
       dpr: [1, 1.5],
       orbitTubularSegments: 112,
-      orbitalScale: 0.9,
+      orbitalScale,
       focusScreenOffsetX: 0,
       focusScreenOffsetY: -0.55,
     };

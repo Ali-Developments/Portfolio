@@ -351,7 +351,7 @@ export function CentralCore({
     }
 
     if (showCanalixCore && canalixGroupRef.current) {
-      const mobileProminence = isMobile ? 1.18 : 1;
+      const mobileProminence = isMobile ? 1.36 : 1;
       const bodyScale = (isAwakening && awakening ? awakening.coreScale : 1) * mobileProminence;
       canalixGroupRef.current.scale.setScalar(bodyScale);
 

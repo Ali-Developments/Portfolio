@@ -475,16 +475,17 @@ export function OrbitalScene({
 
     // Zero-allocation vertical collision avoidance on narrow portrait screens
     if (isMobileTier) {
-      const minGap = size.width < 360 ? 46 : 34;
+      const minGap = 46;
       const minY = 74;
       const maxY = Math.max(minY + 40, size.height - 84);
-      for (let pass = 0; pass < 2; pass++) {
+      const closeXLimit = size.width * 0.72;
+      for (let pass = 0; pass < 3; pass++) {
         for (let a = 0; a < positions.length; a++) {
           if (!PROJ_VIS[a]) continue;
           for (let b = a + 1; b < positions.length; b++) {
             if (!PROJ_VIS[b]) continue;
             const sameSide = PROJ_LEFT[a] === PROJ_LEFT[b];
-            const closeX = Math.abs(PROJ_SX[a] - PROJ_SX[b]) < (size.width < 360 ? 240 : 120);
+            const closeX = Math.abs(PROJ_SX[a] - PROJ_SX[b]) < closeXLimit;
             if (!sameSide && !closeX) continue;
             const dy = PROJ_SY[b] - PROJ_SY[a];
             if (Math.abs(dy) < minGap) {
