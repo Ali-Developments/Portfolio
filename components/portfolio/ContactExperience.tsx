@@ -167,40 +167,17 @@ export function ContactExperience() {
           {/* Left column (~38%): Personal Identity Card */}
           <aside className="contact-identity-card" aria-label="Ali Mostafa Identity">
             <div className="contact-portrait-stage">
+              <div className="contact-portrait-glow" aria-hidden="true" />
               <div className="contact-portrait-frame">
                 <Image
                   src="/images/resume/ali-mostafa-portrait.jpg"
                   alt="Ali Mostafa"
-                  width={328}
-                  height={328}
+                  width={360}
+                  height={360}
                   priority
                   className="contact-portrait-img"
                 />
               </div>
-              <svg
-                className="contact-portrait-orbit"
-                viewBox="0 0 260 200"
-                fill="none"
-                aria-hidden="true"
-              >
-                <defs>
-                  <linearGradient id="contactOrbitGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="rgba(145, 182, 232, 0.08)" />
-                    <stop offset="55%" stopColor="rgba(145, 182, 232, 0.55)" />
-                    <stop offset="100%" stopColor="rgba(198, 220, 250, 0.78)" />
-                  </linearGradient>
-                </defs>
-                <ellipse
-                  cx="130"
-                  cy="112"
-                  rx="116"
-                  ry="40"
-                  transform="rotate(-17 130 112)"
-                  stroke="url(#contactOrbitGrad)"
-                  strokeWidth="1.5"
-                />
-                <circle cx="206" cy="120" r="4.5" fill="#C6DCFA" className="contact-orbit-node" />
-              </svg>
             </div>
 
             <div className="contact-identity-meta">
@@ -262,7 +239,6 @@ export function ContactExperience() {
                           title={copied ? "Copied" : "Copy email"}
                         >
                           <CopyIcon copied={copied} />
-                          <span className="contact-copy-label">{copied ? "Copied" : "Copy"}</span>
                         </button>
                       </div>
                     </li>
