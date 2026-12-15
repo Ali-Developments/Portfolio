@@ -9,6 +9,7 @@ interface VideoDemoModalProps {
   posterSrc: string;
   trigger: React.RefObject<HTMLButtonElement | null>;
   onClose: () => void;
+  kickerLabel?: string;
 }
 
 export function VideoDemoModal({
@@ -17,6 +18,7 @@ export function VideoDemoModal({
   posterSrc,
   trigger,
   onClose,
+  kickerLabel = "Product Demo",
 }: VideoDemoModalProps) {
   const modal = useRef<HTMLDialogElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -70,7 +72,7 @@ export function VideoDemoModal({
       <div className="video-modal-dialog">
         <div className="video-modal-header">
           <div>
-            <p className="editorial-kicker">Product Demo</p>
+            <p className="editorial-kicker">{kickerLabel}</p>
             <h2 id="video-modal-title" className="video-modal-title">
               {projectName}
             </h2>

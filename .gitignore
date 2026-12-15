@@ -58,6 +58,7 @@ pnpm-debug.log*
 *.mp4
 !/public/videos/devsim-ai.mp4
 !/public/videos/studentops-ai.mp4
+!/public/videos/petronarm-ai.mp4
 /screenshots/
 /lib/canalix/corpus.generated.json
 

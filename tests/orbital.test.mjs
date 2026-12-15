@@ -167,10 +167,20 @@ test("only the approved portrait, thumbnails and fast-start MP4s are public", ()
   const portrait = "/images/about/ali-mostafa-portrait.webp";
   const resumePortrait = "/images/resume/ali-mostafa-portrait.jpg";
   const resumePdf = "/Ali_Mostafa_Resume.pdf";
-  assert.deepEqual(demos.map(s => s.slug).sort(), ["devsim-ai", "studentops-ai"]);
+  const petronarmBrandAssets = [
+    "/images/projects/petronarm/banner.png",
+    "/images/projects/petronarm/logo.png",
+  ];
+  assert.deepEqual(demos.map(s => s.slug).sort(), ["devsim-ai", "petronarm-ai", "studentops-ai"]);
   assert.deepEqual(
     assets.sort(),
-    [portrait, resumePortrait, resumePdf, ...demos.flatMap(s => [s.demoThumbnailSrc, s.localVideoSrc])].sort(),
+    [
+      portrait,
+      resumePortrait,
+      resumePdf,
+      ...petronarmBrandAssets,
+      ...demos.flatMap(s => [s.demoThumbnailSrc, s.localVideoSrc]),
+    ].sort(),
   );
   const resumePortraitBytes = readFileSync("public" + resumePortrait);
   assert.equal(resumePortraitBytes.subarray(0, 3).toString("hex"), "ffd8ff");
@@ -295,8 +305,8 @@ test("public ATS resume PDF preserves privacy, two-page integrity, and Midnight 
   const { createHash } = await import("node:crypto");
   assert.equal(
     createHash("sha256").update(bytes).digest("hex"),
-    "75ecfb0795db01e14a5dec37c59b4c4b1aa577069fcbfbe36c79a79361330598",
-    "public/Ali_Mostafa_Resume.pdf must match the owner-approved Ali_Mostafa_Public_Resume.pdf byte-for-byte",
+    "8e8d5be9c5ca5c64de89b32f97581ab5f1b9a285c088304be546c804d01fd1ae",
+    "public/Ali_Mostafa_Resume.pdf must match the owner-approved PDF with PetroNarm Demo link",
   );
   const raw = bytes.toString("latin1");
   assert.ok(raw.startsWith("%PDF-1."), "Expected PDF 1.x header");
@@ -315,6 +325,7 @@ test("public ATS resume PDF preserves privacy, two-page integrity, and Midnight 
     "https://mostaql.com/u/ALY_MOSTAFA_ALY",
     "https://ali-developments-portfolio.vercel.app/",
     "https://ali-developments-portfolio.vercel.app/work/petronarm-ai",
+    "https://drive.google.com/file/d/1eoTvDkVGKpcJl8Ua4tMCcqYErvuvKk9P/view?usp=sharing",
     "https://ali-developments-portfolio.vercel.app/work/devsim-ai",
     "https://ali-developments-portfolio.vercel.app/work/studentops-ai",
     "https://www.linkedin.com/newsletters/7378849521512099840/",

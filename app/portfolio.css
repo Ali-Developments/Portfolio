@@ -3075,3 +3075,610 @@ html[data-motion-paused="true"] .mini-agent {
     display: none !important;
   }
 }
+
+
+/* ==========================================================================
+
+/* ==========================================================================
+   Phase 8.1 — PetroNarm AI Art Direction & Editorial Case Study
+   ========================================================================== */
+
+.petro-page {
+  --petro-navy: #062d5a;
+  --petro-cyan: #00b4cc;
+  --petro-cyan-bright: #7ee8f8;
+  --petro-cyan-border: rgba(0, 180, 204, 0.32);
+  --petro-hairline: rgba(145, 182, 232, 0.14);
+  position: relative;
+}
+
+.petro-ambient-backdrop {
+  position: absolute;
+  top: -36px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1240px, 100vw);
+  height: 320px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.72;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), transparent);
+}
+
+.petro-wave-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.petro-wave-path {
+  animation: petroWaveDrift 14s ease-in-out infinite alternate;
+}
+
+.petro-wave-2 {
+  animation-duration: 18s;
+  animation-direction: alternate-reverse;
+}
+
+.petro-wave-3 {
+  animation-duration: 22s;
+}
+
+@keyframes petroWaveDrift {
+  0% {
+    transform: translateY(0px) scaleX(1);
+  }
+  100% {
+    transform: translateY(8px) scaleX(1.02);
+  }
+}
+
+.petro-hero {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.85fr);
+  align-items: center;
+  gap: 3rem;
+  padding: 1.5rem 0 3.25rem;
+  border-bottom: 1px solid var(--petro-hairline);
+}
+
+.petro-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.petro-eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--petro-cyan);
+}
+
+.petro-hero-title {
+  margin: 0.15rem 0 0;
+  font-size: clamp(2.5rem, 5.4vw, 4rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+  color: var(--color-text-primary);
+}
+
+.petro-hero-subtitle {
+  margin: 0.1rem 0 0;
+  font-size: clamp(1.12rem, 2.2vw, 1.45rem);
+  font-weight: 500;
+  color: #cfe4f7;
+}
+
+.petro-hero-lead {
+  margin: 0.45rem 0 0;
+  max-width: 56ch;
+  font-size: 0.98rem;
+  line-height: 1.65;
+  color: var(--color-text-secondary);
+}
+
+.petro-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.2rem;
+  margin-top: 1.15rem;
+}
+
+.petro-demo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 46px;
+  padding: 0.65rem 1.35rem;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 180, 204, 0.52);
+  background: linear-gradient(135deg, #062d5a 0%, #0a467f 65%, #008ca3 100%);
+  color: #f3f9fd;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.petro-demo-btn:hover,
+.petro-demo-btn:focus-visible {
+  transform: translateY(-1px);
+  border-color: var(--petro-cyan-bright);
+  box-shadow: 0 10px 28px rgba(0, 180, 204, 0.24);
+  outline: none;
+}
+
+.petro-demo-btn-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(0, 180, 204, 0.24);
+  color: var(--petro-cyan-bright);
+}
+
+.petro-status-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--color-text-secondary);
+}
+
+.petro-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--petro-cyan);
+  box-shadow: 0 0 10px rgba(0, 180, 204, 0.7);
+  flex-shrink: 0;
+}
+
+.petro-hero-emblem {
+  position: relative;
+  width: 280px;
+  height: 280px;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.petro-hero-emblem::before {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(0, 180, 204, 0.14) 0%, rgba(6, 45, 90, 0.16) 48%, transparent 72%);
+  pointer-events: none;
+}
+
+.petro-emblem-rings {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.petro-ring-spin-slow {
+  transform-origin: 150px 150px;
+  animation: petroSpin 38s linear infinite;
+}
+
+.petro-ring-spin-reverse {
+  transform-origin: 150px 150px;
+  animation: petroSpinReverse 26s linear infinite;
+}
+
+@keyframes petroSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes petroSpinReverse {
+  to { transform: rotate(-360deg); }
+}
+
+.petro-logo-wrap {
+  position: relative;
+  width: 178px;
+  height: 178px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 2px solid rgba(0, 180, 204, 0.48);
+  box-shadow: 0 18px 46px rgba(4, 16, 36, 0.72), 0 0 0 6px rgba(6, 45, 90, 0.35);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.petro-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Editorial Film Presentation */
+.petro-film-section {
+  padding: 3.25rem 0;
+  border-bottom: 1px solid var(--petro-hairline);
+}
+
+.petro-film-meta {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.2rem;
+  flex-wrap: wrap;
+}
+
+.petro-film-title {
+  margin: 0.25rem 0 0;
+  font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.petro-film-duration {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.06em;
+  color: var(--petro-cyan-bright);
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--petro-cyan-border);
+  background: rgba(6, 45, 90, 0.34);
+}
+
+.petro-film-trigger {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  border: 1px solid var(--petro-cyan-border);
+  border-radius: 14px;
+  overflow: hidden;
+  background: #08111f;
+  cursor: pointer;
+  box-shadow: 0 24px 56px rgba(4, 12, 28, 0.62);
+}
+
+.petro-film-poster {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 420ms ease;
+}
+
+.petro-film-trigger:hover .petro-film-poster,
+.petro-film-trigger:focus-visible .petro-film-poster {
+  transform: scale(1.02);
+}
+
+.petro-film-scrim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(6, 20, 42, 0.14) 0%, rgba(6, 14, 28, 0.46) 100%);
+  pointer-events: none;
+}
+
+.petro-film-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 68px;
+  height: 68px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(126, 232, 248, 0.75);
+  background: rgba(6, 45, 90, 0.84);
+  color: #f0f9ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  transition: transform 200ms ease, background-color 200ms ease, border-color 200ms ease;
+}
+
+.petro-film-trigger:hover .petro-film-play,
+.petro-film-trigger:focus-visible .petro-film-play {
+  transform: translate(-50%, -50%) scale(1.07);
+  background: rgba(0, 140, 163, 0.92);
+  border-color: #ffffff;
+}
+
+.petro-film-trigger:focus-visible {
+  outline: 2px solid var(--petro-cyan-bright);
+  outline-offset: 3px;
+}
+
+.petro-film-disclosure {
+  margin: 0.95rem 0 0;
+  max-width: 78ch;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+/* Asymmetric Problem / Solution Split */
+.petro-split-section {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.5rem;
+  padding: 3.25rem 0;
+  border-bottom: 1px solid var(--petro-hairline);
+}
+
+.petro-split-solution {
+  padding-left: 1.75rem;
+  border-left: 2px solid rgba(0, 180, 204, 0.42);
+}
+
+.petro-section-title {
+  margin: 0.35rem 0 0.9rem;
+  font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+  font-weight: 600;
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+  color: var(--color-text-primary);
+}
+
+.petro-sub-title {
+  margin: 0.3rem 0 0.65rem;
+  font-size: 1.08rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.petro-prose {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--color-text-secondary);
+}
+
+/* System Architecture Diagram Focal Section */
+.petro-arch-section {
+  padding: 3.5rem 0;
+  border-bottom: 1px solid var(--petro-hairline);
+}
+
+.petro-section-head {
+  max-width: 68ch;
+  margin-bottom: 1.75rem;
+}
+
+.petro-arch-lead {
+  margin-top: 0.4rem;
+}
+
+.petro-diagram-frame {
+  margin: 0;
+  padding: 1.1rem;
+  border-radius: 14px;
+  border: 1px solid rgba(0, 180, 204, 0.28);
+  background: linear-gradient(180deg, rgba(8, 17, 34, 0.92), rgba(14, 20, 34, 0.95));
+  overflow-x: auto;
+}
+
+.petro-diagram-svg {
+  display: block;
+  width: 100%;
+  min-width: 640px;
+  height: auto;
+}
+
+.petro-arch-specs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem 2.5rem;
+  margin-top: 2rem;
+}
+
+.petro-arch-spec-item {
+  padding-top: 1rem;
+  border-top: 1px solid var(--petro-hairline);
+}
+
+.petro-arch-spec-title {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.petro-arch-spec-detail {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.62;
+  color: var(--color-text-secondary);
+}
+
+/* Numbered Core Intelligence Dossier */
+.petro-dossier-section {
+  padding: 3.25rem 0;
+  border-bottom: 1px solid var(--petro-hairline);
+}
+
+.petro-dossier-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.petro-dossier-row {
+  display: grid;
+  grid-template-columns: 52px minmax(200px, 0.95fr) minmax(0, 1.35fr);
+  align-items: start;
+  gap: 1.25rem 1.75rem;
+  padding: 1.45rem 0;
+  border-top: 1px solid var(--petro-hairline);
+}
+
+.petro-dossier-row:last-child {
+  border-bottom: 1px solid var(--petro-hairline);
+}
+
+.petro-dossier-num {
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--petro-cyan);
+  padding-top: 0.15rem;
+}
+
+/* Contributions & Team Dossier */
+.petro-contrib-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
+  gap: 2.5rem;
+  padding: 3.25rem 0;
+  border-bottom: 1px solid var(--petro-hairline);
+}
+
+.petro-bullets {
+  margin-top: 1.1rem;
+}
+
+.petro-contrib-aside {
+  padding: 1.35rem 1.45rem;
+  border-radius: 12px;
+  border: 1px solid var(--petro-hairline);
+  background: rgba(12, 21, 38, 0.68);
+  align-self: start;
+}
+
+.petro-tech-tag {
+  border-color: rgba(0, 180, 204, 0.28);
+  background: rgba(6, 45, 90, 0.3);
+}
+
+/* Validation Stat Strip */
+.petro-validation-section {
+  padding: 3.25rem 0 2.5rem;
+}
+
+.petro-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--petro-hairline);
+  border-bottom: 1px solid var(--petro-hairline);
+}
+
+.petro-stat-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.petro-stat-value {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--petro-cyan-bright);
+}
+
+.petro-stat-label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-primary);
+}
+
+.petro-stat-context {
+  margin: 0.2rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.48;
+  color: var(--color-text-secondary);
+}
+
+.petro-caveat {
+  margin: 1.25rem 0 0;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 1024px) {
+  .petro-stat-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .petro-hero {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    padding: 0.75rem 0 2.25rem;
+  }
+
+  .petro-hero-emblem {
+    order: -1;
+    width: 210px;
+    height: 210px;
+  }
+
+  .petro-logo-wrap {
+    width: 138px;
+    height: 138px;
+  }
+
+  .petro-film-section,
+  .petro-split-section,
+  .petro-arch-section,
+  .petro-dossier-section,
+  .petro-contrib-section,
+  .petro-validation-section {
+    padding: 2.25rem 0;
+  }
+
+  .petro-film-play {
+    width: 54px;
+    height: 54px;
+  }
+
+  .petro-split-section,
+  .petro-arch-specs,
+  .petro-contrib-section,
+  .petro-stat-strip {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .petro-split-solution {
+    padding-left: 1rem;
+  }
+
+  .petro-dossier-row {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .petro-wave-path,
+  .petro-ring-spin-slow,
+  .petro-ring-spin-reverse {
+    animation: none !important;
+  }
+}

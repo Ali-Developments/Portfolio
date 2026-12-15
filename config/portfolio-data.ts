@@ -385,6 +385,7 @@ export interface ResumeProjectEntry {
   caseStudyHref?: string;
   videoSrc?: string;
   posterSrc?: string;
+  externalDemoHref?: string;
 }
 
 export const RESUME_PROJECTS: readonly ResumeProjectEntry[] = [
@@ -403,6 +404,10 @@ export const RESUME_PROJECTS: readonly ResumeProjectEntry[] = [
     ],
     stack: ["Agentic AI", "SHAP", "Optimization", "IoT Monitoring", "Python", "FastAPI"],
     caseStudyHref: "/work/petronarm-ai",
+    videoSrc: "/videos/petronarm-ai.mp4",
+    posterSrc: "/images/projects/petronarm/demo-thumbnail.jpg",
+    externalDemoHref:
+      "https://drive.google.com/file/d/1eoTvDkVGKpcJl8Ua4tMCcqYErvuvKk9P/view?usp=sharing",
   },
   {
     id: "devsim-ai",
