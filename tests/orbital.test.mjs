@@ -305,8 +305,8 @@ test("public ATS resume PDF preserves privacy, two-page integrity, and Midnight 
   const { createHash } = await import("node:crypto");
   assert.equal(
     createHash("sha256").update(bytes).digest("hex"),
-    "8e8d5be9c5ca5c64de89b32f97581ab5f1b9a285c088304be546c804d01fd1ae",
-    "public/Ali_Mostafa_Resume.pdf must match the owner-approved PDF with PetroNarm Demo link",
+    "5e6e5bc73764b122ba42f621a456ef997d7bf7095e5bc7ad9e512d53c4fb3686",
+    "public/Ali_Mostafa_Resume.pdf must match the Phase 13.2 enhanced PDF",
   );
   const raw = bytes.toString("latin1");
   assert.ok(raw.startsWith("%PDF-1."), "Expected PDF 1.x header");
