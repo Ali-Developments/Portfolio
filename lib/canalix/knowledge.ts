@@ -242,6 +242,45 @@ function scoreSection(heading: string, body: string, normQuery: string): number 
   return score;
 }
 
+function extractMatchingLines(sectionRaw: string, normQuery: string, maxChars: number): string {
+  if (sectionRaw.length <= maxChars) return sectionRaw;
+  const lines = sectionRaw.split("\n");
+  const heading = lines[0] ?? "";
+  if (heading.length >= maxChars) return heading.slice(0, maxChars).trim();
+
+  const queryTokens = [
+    ...new Set(
+      normQuery
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s-]/gu, " ")
+        .split(/\s+/)
+        .filter(t => t.length >= 3),
+    ),
+  ];
+  const bodyLines = lines.slice(1).map((line, idx) => {
+    const normLine = normalizeIntentText(line).toLowerCase();
+    let score = 0;
+    for (const tok of queryTokens) {
+      if (normLine.includes(tok)) score += tok === "ali" || tok === "mostafa" ? 1 : 3;
+    }
+    return { idx, line, score };
+  });
+
+  const ranked = [...bodyLines].sort((a, b) => b.score - a.score || a.idx - b.idx);
+  let used = heading.length;
+  const picked = new Set<number>();
+  for (const item of ranked) {
+    if (!item.line.trim()) continue;
+    if (used + item.line.length + 1 <= maxChars) {
+      picked.add(item.idx);
+      used += item.line.length + 1;
+    }
+  }
+
+  const ordered = bodyLines.filter(item => picked.has(item.idx)).map(item => item.line);
+  return [heading, ...ordered].join("\n").slice(0, maxChars).trim();
+}
+
 function selectDocPassages(doc: Evidence, normQuery: string, maxChars: number): Evidence {
   if (doc.text.length <= maxChars) return doc;
   const parts = doc.text.split(/\n(?=## )/);
@@ -258,17 +297,12 @@ function selectDocPassages(doc: Evidence, normQuery: string, maxChars: number): 
     if (used + sec.raw.length + 2 <= maxChars) {
       chosen.push({ idx: sec.idx, raw: sec.raw });
       used += sec.raw.length + 2;
+    } else if (!chosen.length) {
+      const remaining = Math.max(120, maxChars - header.length - 2);
+      const snippet = extractMatchingLines(sec.raw, normQuery, remaining);
+      if (snippet) chosen.push({ idx: sec.idx, raw: snippet });
+      break;
     }
-  }
-  if (!chosen.length && sections[0]) {
-    const remaining = Math.max(120, maxChars - header.length - 2);
-    const lines = sections[0].raw.split("\n");
-    let snippet = "";
-    for (const line of lines) {
-      if (snippet.length + line.length + 1 > remaining) break;
-      snippet += (snippet ? "\n" : "") + line;
-    }
-    if (snippet) chosen.push({ idx: sections[0].idx, raw: snippet });
   }
   chosen.sort((a, b) => a.idx - b.idx);
   const text = [header, ...chosen.map(c => c.raw)].filter(Boolean).join("\n\n").slice(0, maxChars).trim();
