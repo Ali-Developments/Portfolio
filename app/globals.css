@@ -1,22 +1,23 @@
 :root {
-  /* Provisional Design Tokens — Ali Mostafa Portfolio (Phase 1 Motion Lab) */
-  --color-bg: #08080c;
-  --color-bg-elevated: #0f0e17;
-  --color-bg-surface: rgba(13, 12, 22, 0.82);
-  --color-bg-surface-strong: rgba(16, 15, 27, 0.94);
+  /* Midnight Intelligence — Centralized Design Tokens */
+  --color-bg: #10141e;
+  --color-bg-elevated: #161b29;
+  --color-bg-surface: rgba(22, 27, 41, 0.84);
+  --color-bg-surface-strong: rgba(28, 34, 52, 0.95);
+  --color-midnight-navy: #242838;
 
-  --color-orbit-primary: #a89be8;
-  --color-orbit-secondary: #665b9b;
-  --color-orbit-highlight: #ddd7ff;
-  --color-orbit-subtle: rgba(168, 155, 232, 0.16);
+  --color-orbit-primary: #91b6e8;
+  --color-orbit-secondary: #526887;
+  --color-orbit-highlight: #c6dcfa;
+  --color-orbit-subtle: rgba(145, 182, 232, 0.16);
 
-  --color-text-primary: #f0eff5;
-  --color-text-secondary: #9693a5;
+  --color-text-primary: #f0f3f8;
+  --color-text-secondary: #a9b1c0;
   --color-text-muted: var(--color-text-secondary);
 
-  --color-border-subtle: rgba(168, 155, 232, 0.16);
-  --color-border-active: rgba(168, 155, 232, 0.48);
-  --color-focus-ring: #c4b8ff;
+  --color-border-subtle: rgba(145, 182, 232, 0.16);
+  --color-border-active: rgba(145, 182, 232, 0.48);
+  --color-focus-ring: #c6dcfa;
 
   --font-display: var(--font-space-grotesk), "Space Grotesk", system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
@@ -55,18 +56,18 @@ body {
 }
 
 ::selection {
-  background: rgba(168, 155, 232, 0.28);
+  background: rgba(145, 182, 232, 0.28);
   color: var(--color-text-primary);
 }
 
-/* Subtle mathematical coordinate field matching reference void */
+/* Subtle mathematical coordinate field in Deep Midnight */
 .orbital-stage {
   position: relative;
   width: 100vw;
   height: 100dvh;
   overflow: hidden;
   background:
-    radial-gradient(circle at 50% 50%, rgba(28, 24, 52, 0.36) 0%, rgba(12, 11, 20, 0.14) 44%, rgba(8, 8, 12, 0) 76%),
+    radial-gradient(circle at 50% 50%, rgba(36, 40, 56, 0.48) 0%, rgba(22, 27, 41, 0.18) 44%, rgba(16, 20, 30, 0) 76%),
     var(--color-bg);
 }
 
@@ -75,7 +76,7 @@ body {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background-image: radial-gradient(rgba(168, 155, 232, 0.16) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(145, 182, 232, 0.14) 1px, transparent 1px);
   background-size: 28px 28px;
   mask-image: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.55) 18%, rgba(0, 0, 0, 0.15) 66%, transparent 94%);
   -webkit-mask-image: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.55) 18%, rgba(0, 0, 0, 0.15) 66%, transparent 94%);
@@ -224,7 +225,7 @@ button:disabled {
 
 .variation-btn[aria-pressed="true"] {
   color: var(--color-text-primary);
-  background: rgba(168, 155, 232, 0.16);
+  background: rgba(145, 182, 232, 0.16);
 }
 
 .variation-code {
@@ -260,7 +261,7 @@ button:disabled {
 .hud-pill-btn[aria-pressed="true"] {
   color: var(--color-text-primary);
   border-color: var(--color-border-active);
-  background: rgba(168, 155, 232, 0.14);
+  background: rgba(145, 182, 232, 0.14);
 }
 
 /* Bottom Navigation & Interaction Cues */
@@ -335,12 +336,12 @@ button:disabled {
 .dest-nav-btn:hover,
 .dest-nav-btn[data-hovered="true"] {
   color: var(--color-text-primary);
-  background: rgba(168, 155, 232, 0.1);
+  background: rgba(145, 182, 232, 0.1);
 }
 
 .dest-nav-btn[aria-current="page"] {
   color: var(--color-text-primary);
-  background: rgba(168, 155, 232, 0.2);
+  background: rgba(145, 182, 232, 0.2);
 }
 
 .dest-nav-dot {
@@ -380,7 +381,7 @@ button:disabled {
 .node-label-leader {
   width: 24px;
   height: 1px;
-  background: linear-gradient(90deg, rgba(168, 155, 232, 0.82), rgba(168, 155, 232, 0.2));
+  background: linear-gradient(90deg, rgba(145, 182, 232, 0.82), rgba(145, 182, 232, 0.2));
   transform-origin: left center;
 }
 
@@ -389,7 +390,7 @@ button:disabled {
 }
 
 .node-label-anchor[data-align="left"] .node-label-leader {
-  background: linear-gradient(270deg, rgba(168, 155, 232, 0.82), rgba(168, 155, 232, 0.2));
+  background: linear-gradient(270deg, rgba(145, 182, 232, 0.82), rgba(145, 182, 232, 0.2));
 }
 
 .node-label-text {
@@ -494,7 +495,7 @@ button:disabled {
 .preview-placeholder-note {
   padding: 14px 16px;
   border-left: 2px solid var(--color-orbit-primary);
-  background: rgba(168, 155, 232, 0.06);
+  background: rgba(145, 182, 232, 0.06);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   font-size: 0.84rem;
   line-height: 1.55;
@@ -541,7 +542,7 @@ button:disabled {
   gap: 8px;
   padding: 9px 14px;
   border-radius: var(--radius-sm);
-  background: rgba(168, 155, 232, 0.16);
+  background: rgba(145, 182, 232, 0.16);
   border: 1px solid var(--color-border-active);
   font-size: 0.82rem;
   font-weight: 500;
@@ -550,7 +551,7 @@ button:disabled {
 }
 
 .preview-return-btn:hover {
-  background: rgba(168, 155, 232, 0.26);
+  background: rgba(145, 182, 232, 0.26);
 }
 
 .preview-step-controls {
@@ -667,7 +668,9 @@ button:disabled {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html, body {
+
+  html,
+  body {
     scroll-behavior: auto;
   }
 

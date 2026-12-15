@@ -20,6 +20,7 @@ export interface AwardItem {
   title: string;
   context: string;
   date?: string;
+  kind?: "Ranked Award" | "Training & Validation";
 }
 
 export interface CertificationItem {
@@ -227,19 +228,23 @@ export const AWARDS: readonly AwardItem[] = [
     title: "Second Place — ICEISIS 2026 Paper Presentation Award",
     context: "Academic research presentation recognition",
     date: "2026",
+    kind: "Ranked Award",
   },
   {
     title: "Second Place — Student Research Competition",
     context: "Undergraduate engineering research competition",
+    kind: "Ranked Award",
   },
   {
     title: "Golden of Goldens Award — IEEE SCU",
-    context: "IEEE Suez Canal University Student Branch volunteer impact",
-    date: "03/2026 – 04/2026",
+    context: "IEEE Suez Canal University Student Branch volunteer impact (month pending confirmation)",
+    date: "2026",
+    kind: "Ranked Award",
   },
   {
     title: "InnovEgypt Business Validation Challenge",
-    context: "Product validation & innovation program participation",
+    context: "Product validation & innovation training program",
+    kind: "Training & Validation",
   },
 ] as const;
 
@@ -336,4 +341,194 @@ export const KNOWLEDGE_SHARING = [
     url: "https://www.linkedin.com/in/ali-developments",
     cta: "Connect on LinkedIn",
   },
+] as const;
+
+export interface ResumeImpactMetric {
+  value: string;
+  label: string;
+  detail: string;
+}
+
+export const RESUME_IMPACT_METRICS: readonly ResumeImpactMetric[] = [
+  {
+    value: "3.50 / 4.00",
+    label: "Academic CGPA",
+    detail: "B.Sc. Artificial Intelligence Engineering, NINU",
+  },
+  {
+    value: "4,700+",
+    label: "Newsletter Readers",
+    detail: "LangChain Learning Journey on LinkedIn",
+  },
+  {
+    value: "15+",
+    label: "Students Mentored",
+    detail: "5 IEEE SCU members & 10+ external learners",
+  },
+  {
+    value: "2",
+    label: "IEEE Tech Sessions",
+    detail: "AI Agents, LangChain, LangGraph & RAG",
+  },
+] as const;
+
+export interface ResumeProjectEntry {
+  id: string;
+  name: string;
+  subtitle: string;
+  period: string;
+  status: string;
+  role: string;
+  summary: string;
+  highlights: readonly string[];
+  stack: readonly string[];
+  caseStudyHref?: string;
+  videoSrc?: string;
+  posterSrc?: string;
+}
+
+export const RESUME_PROJECTS: readonly ResumeProjectEntry[] = [
+  {
+    id: "petronarm-ai",
+    name: "PetroNarm AI",
+    subtitle: "Intelligent Produced Water Management — Graduation Project",
+    period: "August 2026 – Present",
+    status: "Ongoing Graduation Project",
+    role: "AI Systems & Architecture Lead",
+    summary:
+      "Industrial decision-support system for produced water treatment combining Agentic AI, SHAP explainability, multi-objective optimization, IoT monitoring, and treatment recommendations.",
+    highlights: [
+      "Connects sensor-backed IoT monitoring with ML prediction, SHAP feature attribution, and human-gated treatment recommendations.",
+      "Separates deterministic constraint verification from advisory LLM reasoning for auditable industrial decision support.",
+    ],
+    stack: ["Agentic AI", "SHAP", "Optimization", "IoT Monitoring", "Python", "FastAPI"],
+    caseStudyHref: "/work/petronarm-ai",
+  },
+  {
+    id: "devsim-ai",
+    name: "DevSim AI",
+    subtitle: "Agentic Virtual Software Workplace",
+    period: "November 2026 – Present",
+    status: "Working Prototype · Collaborative Project",
+    role: "Co-Lead — Multi-Agent Architecture & Voice Engine",
+    summary:
+      "Simulated software engineering workplace where junior developers collaborate on real open-source repository tickets with four AI coworkers—AI Client, Project Manager, Senior Engineer, and QA Engineer.",
+    highlights: [
+      "Co-led collaborative multi-agent orchestration and shared PostgreSQL workflow state across text and live Egyptian Arabic voice.",
+      "Built the Senior Engineer mentorship/review pipeline and integrated an independent LiveKit + GPU speech runtime while keeping the human developer accountable for implementation.",
+    ],
+    stack: ["LangGraph", "Multi-Agent Systems", "LiveKit WebRTC", "FastAPI", "PostgreSQL", "React 19"],
+    caseStudyHref: "/work/devsim-ai",
+    videoSrc: "/videos/devsim-ai.mp4",
+    posterSrc: "/images/projects/devsim/demo-thumbnail.jpg",
+  },
+  {
+    id: "studentops-ai",
+    name: "StudentOps AI",
+    subtitle: "Intelligent Student Operations Assistant",
+    period: "August 2026 – October 2026",
+    status: "Engineering Prototype",
+    role: "Architect & Developer",
+    summary:
+      "Organizational operations assistant built on a custom deterministic-first hybrid ReAct architecture with role-based access control, human-in-the-loop approvals, and controlled tool execution.",
+    highlights: [
+      "Routes structured actions deterministically before bounded ReAct reasoning—explicitly engineered without LangGraph.",
+      "Enforces server-side RBAC, explicit human confirmation for state-changing operations, and auditable tool boundaries.",
+    ],
+    stack: ["Custom Hybrid ReAct", "RBAC", "Human-in-the-Loop", "Python", "FastAPI", "Tool Calling"],
+    caseStudyHref: "/work/studentops-ai",
+    videoSrc: "/videos/studentops-ai.mp4",
+    posterSrc: "/images/projects/studentops/demo-thumbnail.png",
+  },
+  {
+    id: "courtrix",
+    name: "COURTRIX",
+    subtitle: "AI Legal Assistant",
+    period: "January 2026 – August 2026",
+    status: "MVP & Product Validation",
+    role: "AI Engineer",
+    summary:
+      "AI-powered legal workflows for a LegalTech platform serving lawyers and law firms, covering document analysis, legal Q&A, and workflow automation.",
+    highlights: [
+      "Built document analysis, legal Q&A, and workflow automation using LangChain, LangGraph, RAG, FAISS, and BM25.",
+      "Contributed to MVP development, product validation, and startup pitching.",
+    ],
+    stack: ["LangChain", "LangGraph", "RAG", "FAISS", "BM25", "LegalTech"],
+  },
+] as const;
+
+export interface ResumeCapabilityDomain {
+  id: string;
+  title: string;
+  description: string;
+  skills: readonly string[];
+}
+
+export const RESUME_CAPABILITY_DOMAINS: readonly ResumeCapabilityDomain[] = [
+  {
+    id: "agentic-ai",
+    title: "Agentic AI & Orchestration",
+    description: "Stateful multi-agent workflows, deterministic-first hybrid ReAct loops, and human-in-the-loop tool governance.",
+    skills: ["LangGraph", "LangChain", "Hybrid ReAct", "Multi-Agent Systems", "Tool Calling", "LangSmith", "MCP"],
+  },
+  {
+    id: "genai-retrieval",
+    title: "Generative AI & Retrieval",
+    description: "Hybrid vector/lexical retrieval, grounded generation, prompt engineering, and multimodal/voice pipelines.",
+    skills: ["RAG", "LlamaIndex", "FAISS", "ChromaDB", "BM25", "Prompt Engineering", "Voice AI"],
+  },
+  {
+    id: "programming-backend",
+    title: "Programming & Backend Development",
+    description: "Typed API services, workflow automation, relational persistence, and interactive engineering interfaces.",
+    skills: ["Python", "FastAPI", "REST APIs", "SQL", "C", "C++", "Streamlit", "Workflow Automation"],
+  },
+  {
+    id: "ml-xai",
+    title: "Machine Learning & Explainable AI",
+    description: "Supervised and deep learning models paired with local SHAP attribution and structured evaluation.",
+    skills: ["PyTorch", "Scikit-learn", "XGBoost", "TensorFlow", "SHAP", "OpenCV", "Pandas", "NumPy"],
+  },
+  {
+    id: "cloud-deployment",
+    title: "Cloud & Deployment",
+    description: "Cloud AI services, managed LLM APIs, and reproducible container environments.",
+    skills: ["Azure AI", "Azure OpenAI", "Azure ML", "AWS Bedrock", "Docker"],
+  },
+  {
+    id: "dev-tools",
+    title: "Development Tools",
+    description: "Version control, open-weight model ecosystems, local inference, and external LLM APIs.",
+    skills: ["GitHub", "Hugging Face", "Ollama", "Google Gemini API"],
+  },
+] as const;
+
+export interface ResumeCertificationItem {
+  title: string;
+  issuer: string;
+  category: "AI Specialization" | "Training Program" | "Completed Course";
+  featured: boolean;
+}
+
+export const RESUME_CERTIFICATIONS: readonly ResumeCertificationItem[] = [
+  { title: "Deep Agents", issuer: "LangChain Academy", category: "AI Specialization", featured: true },
+  { title: "Ambient Agents with LangGraph", issuer: "LangChain Academy", category: "AI Specialization", featured: true },
+  { title: "Foundation: Building Reliable Agents", issuer: "LangChain Academy", category: "AI Specialization", featured: true },
+  { title: "Agents Course", issuer: "Hugging Face", category: "AI Specialization", featured: true },
+  { title: "AI Agent Fundamentals", issuer: "Hugging Face", category: "AI Specialization", featured: true },
+  { title: "Building RAG Agents with LLMs", issuer: "NVIDIA", category: "AI Specialization", featured: true },
+  { title: "Building LLM Applications With Prompt Engineering", issuer: "NVIDIA", category: "AI Specialization", featured: true },
+  { title: "NVIDIA DLI Summer Training", issuer: "ITI", category: "Training Program", featured: true },
+  { title: "AWS Academy Graduate — Cloud Architecting", issuer: "AWS Academy", category: "Training Program", featured: false },
+  { title: "Introducing Generative AI with AWS", issuer: "Udacity", category: "Completed Course", featured: false },
+  { title: "Planning a Gen AI Project", issuer: "AWS", category: "Completed Course", featured: false },
+  { title: "HCIA-AI V3.5 Course", issuer: "Huawei", category: "Completed Course", featured: false },
+  { title: "Cloud Architect", issuer: "NTI", category: "Training Program", featured: false },
+  { title: "Complete GenAI Course with LangChain & HuggingFace", issuer: "Udemy", category: "Completed Course", featured: false },
+  { title: "Exercising Leadership: Foundational Principles", issuer: "HarvardX", category: "Completed Course", featured: false },
+] as const;
+
+export const RESUME_LANGUAGES = [
+  { language: "Arabic", proficiency: "Native" },
+  { language: "English", proficiency: "B1 Level" },
 ] as const;

@@ -47,6 +47,7 @@ pnpm-debug.log*
 /.agents/skills/studentops-ai-portfolio/
 /.agents/skills/ali-personal-branding/
 *.pdf
+!/public/Ali_Mostafa_Resume.pdf
 
 # Temporary browser recordings, traces, and scratch artifacts
 /tmp/

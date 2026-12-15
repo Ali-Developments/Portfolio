@@ -161,11 +161,15 @@ test("only the approved portrait, thumbnails and fast-start MP4s are public", ()
     .map(entry => (entry.parentPath + "/" + entry.name).replaceAll("\\", "/").slice(6));
   const demos = FLAGSHIP_CASE_STUDIES.filter(s => s.localVideoSrc);
   const portrait = "/images/about/ali-mostafa-portrait.webp";
+  const resumePdf = "/Ali_Mostafa_Resume.pdf";
   assert.deepEqual(demos.map(s => s.slug).sort(), ["devsim-ai", "studentops-ai"]);
   assert.deepEqual(
     assets.sort(),
-    [portrait, ...demos.flatMap(s => [s.demoThumbnailSrc, s.localVideoSrc])].sort(),
+    [portrait, resumePdf, ...demos.flatMap(s => [s.demoThumbnailSrc, s.localVideoSrc])].sort(),
   );
+  const pdfBytes = readFileSync("public" + resumePdf);
+  assert.equal(pdfBytes.subarray(0, 4).toString("ascii"), "%PDF");
+  assert.equal(pdfBytes.indexOf("01061011048"), -1);
   const portraitBytes = readFileSync("public" + portrait);
   assert.equal(portraitBytes.subarray(0, 4).toString("ascii"), "RIFF");
   assert.equal(portraitBytes.subarray(8, 12).toString("ascii"), "WEBP");
@@ -258,5 +262,48 @@ test("curated approved public knowledge files stay publication-safe", () => {
       /PW-ADAPT|drive\.google|PR\s*#\d+|github\.com\/Ali-Developments\/DevSim-AI|github\.com\/ZiadMD\/StudentOps-AI-AWS|github\.com\/Ali-Developments\/PW-ADAPT/i,
       `${file} contains restricted reference`,
     );
+  }
+});
+
+test("public ATS resume PDF preserves privacy, two-page integrity, and Midnight Intelligence tokens", async () => {
+  const { BRAND_TOKENS } = await import("../config/brand.ts");
+  assert.equal(BRAND_TOKENS.midnightNavy, "#242838");
+  assert.equal(BRAND_TOKENS.deepMidnight, "#10141E");
+  assert.equal(BRAND_TOKENS.steelBlue, "#526887");
+  assert.equal(BRAND_TOKENS.iceBlue, "#91B6E8");
+  assert.equal(BRAND_TOKENS.silverSlate, "#A9B1C0");
+  assert.equal(BRAND_TOKENS.frostWhite, "#F0F3F8");
+  assert.equal(BRAND_TOKENS.printNavy, "#242838");
+
+  const css = readFileSync("app/globals.css", "utf8");
+  assert.match(css, /--color-bg:\s*#10141e/i);
+  assert.match(css, /--color-orbit-primary:\s*#91b6e8/i);
+  assert.match(css, /--color-orbit-secondary:\s*#526887/i);
+  assert.match(css, /--color-text-primary:\s*#f0f3f8/i);
+  assert.match(css, /--color-text-secondary:\s*#a9b1c0/i);
+
+  const bytes = readFileSync("public/Ali_Mostafa_Resume.pdf");
+  assert.ok(bytes.length > 10_000 && bytes.length < 500_000, `Unexpected PDF size: ${bytes.length}`);
+  const raw = bytes.toString("latin1");
+  assert.ok(raw.startsWith("%PDF-1."), "Expected PDF 1.x header");
+  assert.ok(raw.trimEnd().endsWith("%%EOF"), "Expected %%EOF trailer");
+
+  const pageMatches = raw.match(/\/Type\s*\/Page\b(?!s)/g) ?? [];
+  assert.equal(pageMatches.length, 2, `Expected 2-page ATS PDF, found ${pageMatches.length} pages`);
+
+  for (const forbidden of ["/EmbeddedFiles", "/JavaScript", "/JS ", "/OpenAction", "/Launch", "01061011048", "+20 010"]) {
+    assert.ok(!raw.includes(forbidden), `Public PDF must not contain ${forbidden}`);
+  }
+  for (const uri of [
+    "mailto:alimostafaalimahmoud@gmail.com",
+    "https://www.linkedin.com/in/ali-developments",
+    "https://github.com/Ali-Developments",
+    "https://mostaql.com/u/ALY_MOSTAFA_ALY",
+    "https://ali-developments-portfolio.vercel.app",
+    "https://ali-developments-portfolio.vercel.app/work/petronarm-ai",
+    "https://ali-developments-portfolio.vercel.app/work/devsim-ai",
+    "https://ali-developments-portfolio.vercel.app/work/studentops-ai",
+  ]) {
+    assert.ok(raw.includes(uri), `Expected clickable URI ${uri} in PDF`);
   }
 });

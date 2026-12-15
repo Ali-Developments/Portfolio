@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Space_Grotesk, IBM_Plex_Mono } from "next/font/google";
 import { MotionPreferenceProvider } from "@/hooks/useMotionPreference";
+import { BRAND_TOKENS } from "@/config/brand";
 import "./globals.css";
 import "./portfolio.css";
 
@@ -40,7 +41,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#08080C",
+  themeColor: BRAND_TOKENS.deepMidnight,
 };
 
 export default function RootLayout({

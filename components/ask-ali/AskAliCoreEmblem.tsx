@@ -26,9 +26,9 @@ export function AskAliCoreEmblem({
       >
         <defs>
           <radialGradient id={`askCoreGlow-${size}`} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#A89BE8" stopOpacity="0.34" />
-            <stop offset="60%" stopColor="#665B9B" stopOpacity="0.1" />
-            <stop offset="100%" stopColor="#08080C" stopOpacity="0" />
+            <stop offset="0%" stopColor="#91B6E8" stopOpacity="0.34" />
+            <stop offset="60%" stopColor="#526887" stopOpacity="0.12" />
+            <stop offset="100%" stopColor="#10141E" stopOpacity="0" />
           </radialGradient>
         </defs>
 
@@ -47,7 +47,7 @@ export function AskAliCoreEmblem({
             rx="30"
             ry="13"
             transform="rotate(-24 40 40)"
-            stroke="#A89BE8"
+            stroke="#91B6E8"
             strokeOpacity="0.62"
             strokeWidth="1.05"
           />
@@ -60,7 +60,7 @@ export function AskAliCoreEmblem({
             rx="27"
             ry="11"
             transform="rotate(34 40 40)"
-            stroke="#8F82D6"
+            stroke="#7592B8"
             strokeOpacity="0.46"
             strokeWidth="0.95"
           />
@@ -73,7 +73,7 @@ export function AskAliCoreEmblem({
             rx="21"
             ry="9.5"
             transform="rotate(86 40 40)"
-            stroke="#665B9B"
+            stroke="#526887"
             strokeOpacity="0.48"
             strokeWidth="0.9"
           />
@@ -81,9 +81,9 @@ export function AskAliCoreEmblem({
 
         <polygon
           points="40,32.5 46,40 40,47.5 34,40"
-          fill="#F0EFF5"
+          fill="#F0F3F8"
           fillOpacity="0.92"
-          stroke="#A89BE8"
+          stroke="#91B6E8"
           strokeWidth="0.8"
           className="ask-core-seed"
         />

@@ -62,7 +62,7 @@ export function SignalStreams({
   const pulseMaterial = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: new THREE.Color("#EAE6FF"),
+        color: new THREE.Color("#C6DCFA"),
         transparent: true,
         opacity: 0,
         depthWrite: false,

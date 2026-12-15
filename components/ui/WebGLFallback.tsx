@@ -65,7 +65,7 @@ export function WebGLFallback({
               key={orbit.id}
               d={path}
               fill="none"
-              stroke={isHighlighted ? "#DFD9FF" : orbit.lineColor}
+              stroke={isHighlighted ? "#C6DCFA" : orbit.lineColor}
               strokeWidth={isHighlighted ? 1.5 : 0.95}
               strokeOpacity={isHighlighted ? 0.95 : isDimmed ? 0.2 : 0.58}
             />
@@ -94,8 +94,8 @@ export function WebGLFallback({
             cx="280"
             cy="220"
             r="34"
-            fill="rgba(168, 155, 232, 0.1)"
-            stroke="#A89BE8"
+            fill="rgba(145, 182, 232, 0.1)"
+            stroke="#91B6E8"
             strokeOpacity="0.56"
             strokeWidth="0.95"
           />
@@ -104,26 +104,26 @@ export function WebGLFallback({
             cy="220"
             r="21"
             fill="none"
-            stroke="#C7BEF6"
+            stroke="#91B6E8"
             strokeOpacity="0.46"
             strokeWidth="0.85"
           />
           {coreLabel ? (
             <>
-              <rect x="267" y="210" width="26" height="20" rx="9" fill="#EAE6FA" />
-              <rect x="270.5" y="214" width="19" height="12" rx="5.5" fill="#0B0A14" />
-              <circle cx="276" cy="220" r="1.8" fill="#F4F2FF" />
-              <circle cx="284" cy="220" r="1.8" fill="#F4F2FF" />
+              <rect x="267" y="210" width="26" height="20" rx="9" fill="#E2E8F2" />
+              <rect x="270.5" y="214" width="19" height="12" rx="5.5" fill="#0D111A" />
+              <circle cx="276" cy="220" r="1.8" fill="#91B6E8" />
+              <circle cx="284" cy="220" r="1.8" fill="#91B6E8" />
             </>
           ) : (
-            <circle cx="280" cy="220" r="3.8" fill="#F0EFF5" />
+            <circle cx="280" cy="220" r="3.8" fill="#F0F3F8" />
           )}
           {coreLabel && (
             <text
               x="280"
               y="269"
               textAnchor="middle"
-              fill="#F0EFF5"
+              fill="#F0F3F8"
               fontSize="11.5"
               fontFamily="var(--font-display)"
             >
@@ -159,16 +159,16 @@ export function WebGLFallback({
                 cx={node.x}
                 cy={node.y}
                 r={isHighlighted ? 12 : 9}
-                fill="rgba(168, 155, 232, 0.14)"
-                stroke="#A89BE8"
+                fill="rgba(145, 182, 232, 0.14)"
+                stroke="#91B6E8"
                 strokeWidth="0.9"
               />
-              <circle cx={node.x} cy={node.y} r="3.6" fill="#F4F2FF" />
+              <circle cx={node.x} cy={node.y} r="3.6" fill="#F0F3F8" />
               <text
                 x={labelX}
                 y={node.y + 4}
                 textAnchor={destination.labelAlign === "left" ? "end" : "start"}
-                fill={isHighlighted ? "#F0EFF5" : "#C5C1D6"}
+                fill={isHighlighted ? "#F0F3F8" : "#A9B1C0"}
                 fontSize="12"
                 fontFamily="var(--font-display)"
               >

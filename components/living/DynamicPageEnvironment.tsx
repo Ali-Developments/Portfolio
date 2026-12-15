@@ -54,35 +54,35 @@ export function DynamicPageEnvironment({
           {/* Collaborative 4-agent mesh: Client, PM, Senior, QA */}
           <path
             d="M 790 120 Q 940 90 1070 165"
-            stroke="#A89BE8"
+            stroke="#91B6E8"
             strokeOpacity="0.24"
             strokeWidth="1"
             className="env-signal-path"
           />
           <path
             d="M 1070 165 Q 1095 280 980 355"
-            stroke="#A89BE8"
+            stroke="#91B6E8"
             strokeOpacity="0.22"
             strokeWidth="1"
             className="env-signal-path env-signal-path--delay1"
           />
           <path
             d="M 980 355 Q 845 365 760 265"
-            stroke="#8F82D6"
+            stroke="#7592B8"
             strokeOpacity="0.22"
             strokeWidth="1"
             className="env-signal-path env-signal-path--delay2"
           />
           <path
             d="M 760 265 Q 750 185 790 120"
-            stroke="#665B9B"
+            stroke="#526887"
             strokeOpacity="0.24"
             strokeWidth="1"
             className="env-signal-path env-signal-path--delay3"
           />
           <path
             d="M 790 120 L 980 355 M 1070 165 L 760 265"
-            stroke="#665B9B"
+            stroke="#526887"
             strokeOpacity="0.13"
             strokeDasharray="4 6"
             strokeWidth="0.9"
@@ -99,8 +99,8 @@ export function DynamicPageEnvironment({
                 cx={node.x}
                 cy={node.y}
                 r="17"
-                fill="rgba(168, 155, 232, 0.06)"
-                stroke="#A89BE8"
+                fill="rgba(145, 182, 232, 0.06)"
+                stroke="#91B6E8"
                 strokeOpacity="0.34"
                 strokeWidth="1"
               />
@@ -110,7 +110,7 @@ export function DynamicPageEnvironment({
                 width="14"
                 height="11"
                 rx="5"
-                fill="#DDD8F8"
+                fill="#E2E8F2"
                 fillOpacity="0.82"
               />
               <rect
@@ -119,15 +119,15 @@ export function DynamicPageEnvironment({
                 width="9.6"
                 height="6"
                 rx="2.6"
-                fill="#0A0912"
+                fill="#0D111A"
               />
-              <circle cx={node.x - 2} cy={node.y - 0.2} r="1" fill="#F4F2FF" />
-              <circle cx={node.x + 2} cy={node.y - 0.2} r="1" fill="#F4F2FF" />
+              <circle cx={node.x - 2} cy={node.y - 0.2} r="1" fill="#91B6E8" />
+              <circle cx={node.x + 2} cy={node.y - 0.2} r="1" fill="#91B6E8" />
               <text
                 x={node.x}
                 y={node.y + 30}
                 textAnchor="middle"
-                fill="#9693A5"
+                fill="#A9B1C0"
                 fillOpacity="0.68"
                 fontSize="10"
                 fontFamily="var(--font-mono)"
@@ -147,7 +147,7 @@ export function DynamicPageEnvironment({
           preserveAspectRatio="xMidYMid slice"
         >
           {/* Structured workflow lanes & organized operational modules */}
-          <g stroke="#665B9B" strokeOpacity="0.22" strokeWidth="1">
+          <g stroke="#526887" strokeOpacity="0.22" strokeWidth="1">
             <line x1="740" y1="125" x2="1125" y2="125" />
             <line x1="740" y1="215" x2="1125" y2="215" />
             <line x1="740" y1="305" x2="1125" y2="305" />
@@ -161,8 +161,8 @@ export function DynamicPageEnvironment({
             width="92"
             height="34"
             rx="6"
-            fill="rgba(168, 155, 232, 0.08)"
-            stroke="#A89BE8"
+            fill="rgba(145, 182, 232, 0.08)"
+            stroke="#91B6E8"
             strokeOpacity="0.32"
             className="env-slide-a"
           />
@@ -172,8 +172,8 @@ export function DynamicPageEnvironment({
             width="92"
             height="34"
             rx="6"
-            fill="rgba(168, 155, 232, 0.1)"
-            stroke="#A89BE8"
+            fill="rgba(145, 182, 232, 0.1)"
+            stroke="#91B6E8"
             strokeOpacity="0.38"
             className="env-slide-b"
           />
@@ -183,8 +183,8 @@ export function DynamicPageEnvironment({
             width="78"
             height="34"
             rx="6"
-            fill="rgba(102, 91, 155, 0.14)"
-            stroke="#C7BEF6"
+            fill="rgba(82, 104, 135, 0.14)"
+            stroke="#C6DCFA"
             strokeOpacity="0.36"
             className="env-slide-c"
           />
@@ -193,12 +193,12 @@ export function DynamicPageEnvironment({
           <g className="env-pulse-soft">
             <polygon
               points="950,125 964,139 950,153 936,139"
-              fill="rgba(168, 155, 232, 0.14)"
-              stroke="#C7BEF6"
+              fill="rgba(145, 182, 232, 0.14)"
+              stroke="#C6DCFA"
               strokeOpacity="0.5"
               strokeWidth="1.1"
             />
-            <circle cx="950" cy="139" r="3" fill="#F0EFF5" fillOpacity="0.72" />
+            <circle cx="950" cy="139" r="3" fill="#F0F3F8" fillOpacity="0.72" />
           </g>
         </svg>
       )}
@@ -213,21 +213,21 @@ export function DynamicPageEnvironment({
           {/* Fluid laminar pathways & abstract filtration particles */}
           <path
             d="M 650 130 C 780 95, 920 185, 1180 130"
-            stroke="#A89BE8"
+            stroke="#91B6E8"
             strokeOpacity="0.26"
             strokeWidth="1.2"
             className="env-flow-line"
           />
           <path
             d="M 650 205 C 800 170, 930 260, 1180 205"
-            stroke="#8F82D6"
+            stroke="#7592B8"
             strokeOpacity="0.22"
             strokeWidth="1.1"
             className="env-flow-line env-flow-line--delay1"
           />
           <path
             d="M 650 280 C 810 245, 950 325, 1180 280"
-            stroke="#665B9B"
+            stroke="#526887"
             strokeOpacity="0.22"
             strokeWidth="1.1"
             className="env-flow-line env-flow-line--delay2"
@@ -239,7 +239,7 @@ export function DynamicPageEnvironment({
             y1="88"
             x2="840"
             y2="330"
-            stroke="#A89BE8"
+            stroke="#91B6E8"
             strokeOpacity="0.16"
             strokeDasharray="2 7"
           />
@@ -248,17 +248,17 @@ export function DynamicPageEnvironment({
             y1="88"
             x2="1010"
             y2="330"
-            stroke="#A89BE8"
+            stroke="#91B6E8"
             strokeOpacity="0.16"
             strokeDasharray="2 7"
           />
 
           {/* Suspended micro-particles drifting smoothly along flow */}
-          <circle cx="740" cy="138" r="2.6" fill="#C7BEF6" opacity="0.58" className="env-drift-a" />
-          <circle cx="890" cy="212" r="2.1" fill="#A89BE8" opacity="0.52" className="env-drift-b" />
-          <circle cx="960" cy="148" r="2.8" fill="#DFD9FF" opacity="0.46" className="env-drift-c" />
-          <circle cx="1075" cy="274" r="2.2" fill="#A89BE8" opacity="0.48" className="env-drift-a" />
-          <circle cx="810" cy="268" r="2.0" fill="#8F82D6" opacity="0.45" className="env-drift-b" />
+          <circle cx="740" cy="138" r="2.6" fill="#C6DCFA" opacity="0.58" className="env-drift-a" />
+          <circle cx="890" cy="212" r="2.1" fill="#91B6E8" opacity="0.52" className="env-drift-b" />
+          <circle cx="960" cy="148" r="2.8" fill="#C6DCFA" opacity="0.46" className="env-drift-c" />
+          <circle cx="1075" cy="274" r="2.2" fill="#91B6E8" opacity="0.48" className="env-drift-a" />
+          <circle cx="810" cy="268" r="2.0" fill="#7592B8" opacity="0.45" className="env-drift-b" />
         </svg>
       )}
 
@@ -276,7 +276,7 @@ export function DynamicPageEnvironment({
             rx="280"
             ry="110"
             transform="rotate(-14 930 240)"
-            stroke="#A89BE8"
+            stroke="#91B6E8"
             strokeOpacity="0.15"
             strokeWidth="1"
             className="env-slow-spin"
@@ -287,7 +287,7 @@ export function DynamicPageEnvironment({
             rx="210"
             ry="80"
             transform="rotate(20 930 240)"
-            stroke="#665B9B"
+            stroke="#526887"
             strokeOpacity="0.14"
             strokeWidth="0.9"
             className="env-slow-spin-rev"
@@ -303,7 +303,7 @@ export function DynamicPageEnvironment({
           preserveAspectRatio="xMidYMid slice"
         >
           {/* Connected knowledge constellation */}
-          <g stroke="#A89BE8" strokeOpacity="0.2" strokeWidth="1">
+          <g stroke="#91B6E8" strokeOpacity="0.2" strokeWidth="1">
             <line x1="760" y1="130" x2="965" y2="105" className="env-signal-path" />
             <line x1="965" y1="105" x2="1085" y2="235" className="env-signal-path env-signal-path--delay1" />
             <line x1="760" y1="130" x2="875" y2="275" className="env-signal-path env-signal-path--delay2" />
@@ -322,16 +322,16 @@ export function DynamicPageEnvironment({
                 cx={hub.x}
                 cy={hub.y}
                 r="7.5"
-                fill="rgba(168, 155, 232, 0.14)"
-                stroke="#C7BEF6"
+                fill="rgba(145, 182, 232, 0.14)"
+                stroke="#C6DCFA"
                 strokeOpacity="0.45"
               />
-              <circle cx={hub.x} cy={hub.y} r="2.6" fill="#F0EFF5" fillOpacity="0.78" />
+              <circle cx={hub.x} cy={hub.y} r="2.6" fill="#F0F3F8" fillOpacity="0.78" />
               <text
                 x={hub.x}
                 y={hub.y + 20}
                 textAnchor="middle"
-                fill="#9693A5"
+                fill="#A9B1C0"
                 fillOpacity="0.6"
                 fontSize="9.5"
                 fontFamily="var(--font-mono)"
@@ -353,20 +353,20 @@ export function DynamicPageEnvironment({
           {/* Minimalist twin signal arcs for connection */}
           <path
             d="M 750 245 Q 920 120 1090 215"
-            stroke="#A89BE8"
+            stroke="#91B6E8"
             strokeOpacity="0.28"
             strokeWidth="1.1"
             className="env-signal-path"
           />
           <path
             d="M 750 245 Q 920 330 1090 215"
-            stroke="#665B9B"
+            stroke="#526887"
             strokeOpacity="0.22"
             strokeWidth="1"
             className="env-signal-path env-signal-path--delay2"
           />
-          <circle cx="750" cy="245" r="5" fill="#DFD9FF" fillOpacity="0.6" className="env-pulse-soft" />
-          <circle cx="1090" cy="215" r="5" fill="#A89BE8" fillOpacity="0.6" className="env-pulse-soft" />
+          <circle cx="750" cy="245" r="5" fill="#C6DCFA" fillOpacity="0.6" className="env-pulse-soft" />
+          <circle cx="1090" cy="215" r="5" fill="#91B6E8" fillOpacity="0.6" className="env-pulse-soft" />
         </svg>
       )}
 
@@ -383,7 +383,7 @@ export function DynamicPageEnvironment({
             rx="430"
             ry="145"
             transform="rotate(-14 600 255)"
-            stroke="#A89BE8"
+            stroke="#91B6E8"
             strokeOpacity="0.16"
             strokeWidth="1"
             className="env-slow-spin"
@@ -394,7 +394,7 @@ export function DynamicPageEnvironment({
             rx="340"
             ry="112"
             transform="rotate(19 600 255)"
-            stroke="#665B9B"
+            stroke="#526887"
             strokeOpacity="0.15"
             strokeWidth="0.95"
             className="env-slow-spin-rev"
