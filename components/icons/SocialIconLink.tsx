@@ -126,6 +126,20 @@ function renderPlatformSvg(platform: SocialPlatform) {
   }
 }
 
+export function PlatformIcon({
+  platform,
+  className = "",
+}: {
+  platform: SocialPlatform;
+  className?: string;
+}) {
+  return (
+    <span className={`inline-flex items-center justify-center ${className}`.trim()}>
+      {renderPlatformSvg(platform)}
+    </span>
+  );
+}
+
 export function SocialIconLink({
   platform,
   href,
