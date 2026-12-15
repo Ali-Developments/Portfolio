@@ -3682,3 +3682,147 @@ html[data-motion-paused="true"] .mini-agent {
     animation: none !important;
   }
 }
+
+
+/* ==========================================================================
+   Phase 9 — Social Identity & Technology Icon System
+   ========================================================================== */
+
+.petro-social-row,
+.resume-contact-icon-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.social-icon-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 0.55rem;
+  border-radius: 999px;
+  border: 1px solid rgba(145, 182, 232, 0.22);
+  background: rgba(16, 22, 36, 0.72);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  transition:
+    color 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease,
+    transform 180ms ease;
+}
+
+.social-icon-variant-compact {
+  padding: 0 0.85rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.social-icon-svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.social-icon-text {
+  white-space: nowrap;
+}
+
+a.social-icon-link:hover,
+a.social-icon-link:focus-visible {
+  transform: translateY(-1px);
+  background: rgba(24, 34, 56, 0.92);
+  outline: none;
+}
+
+a.social-icon-link:focus-visible {
+  box-shadow: 0 0 0 2px rgba(145, 182, 232, 0.55);
+}
+
+.social-icon-linkedin:hover,
+.social-icon-linkedin:focus-visible {
+  color: #3897f0;
+  border-color: rgba(10, 102, 194, 0.65);
+}
+
+.social-icon-facebook:hover,
+.social-icon-facebook:focus-visible {
+  color: #4f9cf9;
+  border-color: rgba(24, 119, 242, 0.65);
+}
+
+.social-icon-instagram:hover,
+.social-icon-instagram:focus-visible {
+  color: #f46684;
+  border-color: rgba(228, 64, 95, 0.65);
+}
+
+.social-icon-github:hover,
+.social-icon-github:focus-visible {
+  color: #f0f3f8;
+  border-color: rgba(240, 243, 248, 0.5);
+}
+
+.social-icon-email:hover,
+.social-icon-email:focus-visible,
+.social-icon-portfolio:hover,
+.social-icon-portfolio:focus-visible {
+  color: #91b6e8;
+  border-color: rgba(145, 182, 232, 0.6);
+}
+
+.social-icon-mostaql:hover,
+.social-icon-mostaql:focus-visible {
+  color: #38d3b3;
+  border-color: rgba(44, 174, 146, 0.6);
+}
+
+.tech-badge-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.48rem;
+  transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
+}
+
+.tech-badge-with-icon:hover {
+  border-color: rgba(145, 182, 232, 0.44);
+  transform: translateY(-1px);
+}
+
+.tech-icon-frame {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tech-icon-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@media (max-width: 767px) {
+  .social-icon-link {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .social-icon-link,
+  .tech-badge-with-icon {
+    transition: none;
+  }
+
+  a.social-icon-link:hover,
+  a.social-icon-link:focus-visible,
+  .tech-badge-with-icon:hover {
+    transform: none;
+  }
+}

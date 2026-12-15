@@ -6,6 +6,7 @@ import {
   RESEARCH_AND_EXPERIMENTS,
 } from "@/config/portfolio-data";
 import { DestinationShell } from "@/components/portfolio/DestinationShell";
+import { TechnologyBadge } from "@/components/icons/TechnologyIcon";
 
 export const metadata: Metadata = {
   title: "Technical Expertise",
@@ -40,11 +41,9 @@ export default function ExpertisePage() {
                 <div key={group.id} className="compact-list-item">
                   <h3 className="principle-title">{group.title}</h3>
                   <p className="principle-detail">{group.focus}</p>
-                  <div className="tag-row" style={{ marginTop: "12px" }}>
+                  <div className="tag-row" style={{ marginTop: "14px" }}>
                     {group.items.map((item) => (
-                      <span key={item} className="tech-tag">
-                        {item}
-                      </span>
+                      <TechnologyBadge key={item} name={item} className="tech-tag" />
                     ))}
                   </div>
                 </div>
