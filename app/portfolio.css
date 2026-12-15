@@ -48,6 +48,80 @@
   justify-content: space-between;
   gap: 16px;
   pointer-events: none;
+  transition: opacity 680ms var(--ease-architectural), transform 680ms var(--ease-architectural);
+}
+
+.orbital-home-header[data-awakening-hud="pending"],
+.orbital-home-header[data-awakening-hud="hidden"] {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
+.orbital-home-footer[data-awakening-hud="pending"],
+.orbital-home-footer[data-awakening-hud="hidden"],
+.orbital-touch-rail[data-awakening-hud="pending"],
+.orbital-touch-rail[data-awakening-hud="hidden"] {
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbital-home-header[data-awakening-hud="pending"],
+  .orbital-home-footer[data-awakening-hud="pending"] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.orbital-home-footer {
+  transition: opacity 680ms var(--ease-architectural), transform 680ms var(--ease-architectural);
+}
+
+.awakening-skip-btn {
+  position: fixed;
+  right: var(--gutter-x);
+  bottom: clamp(18px, 3vh, 34px);
+  z-index: 35;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(145, 182, 232, 0.34);
+  background: rgba(16, 20, 30, 0.86);
+  color: var(--color-text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.awakening-skip-btn:hover {
+  border-color: var(--color-orbit-primary);
+  background: rgba(36, 40, 56, 0.92);
+}
+
+.awakening-skip-btn:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.awakening-skip-key {
+  font-size: 0.68rem;
+  color: var(--color-text-secondary);
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(145, 182, 232, 0.22);
+}
+
+@media (max-width: 767px) {
+  .awakening-skip-btn {
+    bottom: 102px;
+  }
 }
 
 .orbital-identity,

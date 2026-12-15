@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -14,6 +14,8 @@ import {
   PRODUCTION_HYBRID_VARIATION,
 } from "@/config/motion";
 import { PROFILE_IDENTITY } from "@/config/portfolio-data";
+import { shouldPlaySystemAwakening } from "@/lib/motion/system-awakening";
+import { isWebGLAvailable } from "@/lib/webgl";
 import { useMotionPreference } from "@/hooks/useMotionPreference";
 import { useViewportTier } from "@/hooks/useViewportTier";
 import { OrbitalCanvas } from "@/components/orbital/OrbitalCanvas";
@@ -38,40 +40,77 @@ export function ProductionOrbitalHero() {
   const [isTransitioningOut, setIsTransitioningOut] = useState(false);
   const [shortcutsEnabled, setShortcutsEnabled] = useState(true);
   const [resetCounter, setResetCounter] = useState(0);
-  const [playIntroThisSession, setPlayIntroThisSession] = useState(false);
+  const [awakeningActive, setAwakeningActive] = useState(false);
+  const [awakeningPhase, setAwakeningPhase] = useState<
+    "pending" | "signal" | "canalix" | "network" | "motion" | "done"
+  >("pending");
+  const [introSkipped, setIntroSkipped] = useState(false);
 
   const navTimerRef = useRef<number | null>(null);
   const fadeTimerRef = useRef<number | null>(null);
 
   const introChecked = useRef(false);
 
-  // Play Variation C's cinematic formation intro once per browsing session
-  useEffect(() => {
-    if (systemReducedMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setPlayIntroThisSession(false);
+  // Establish initial visual state BEFORE first browser paint to eliminate any HUD flash
+  useLayoutEffect(() => {
+    if (
+      systemReducedMotion ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      setAwakeningActive(false);
+      setAwakeningPhase("done");
       return;
     }
     if (introChecked.current) return;
     introChecked.current = true;
+
+    let sessionPlayed = false;
     try {
-      if (window.sessionStorage.getItem(INTRO_SESSION_KEY)) return;
+      sessionPlayed = Boolean(window.sessionStorage.getItem(INTRO_SESSION_KEY));
+    } catch {
+      sessionPlayed = false;
+    }
+
+    const canPlay = shouldPlaySystemAwakening({
+      reducedMotion: false,
+      userPaused: paused,
+      sessionPlayed,
+      webglAvailable: isWebGLAvailable(),
+    });
+
+    if (!canPlay) {
+      setAwakeningActive(false);
+      setAwakeningPhase("done");
+      return;
+    }
+
+    try {
       window.sessionStorage.setItem(INTRO_SESSION_KEY, "1");
     } catch {
-      // Storage may be unavailable. Limit the intro to this mount.
+      // Storage may be unavailable; limit intro to this mount.
     }
-    setPlayIntroThisSession(true);
-  }, [systemReducedMotion]);
+    setAwakeningPhase("signal");
+    setAwakeningActive(true);
+  }, [paused, systemReducedMotion]);
+
+  const handleSkipIntro = useCallback(() => {
+    setAwakeningActive(false);
+    setAwakeningPhase("done");
+    setIntroSkipped(true);
+  }, []);
+
+  const handleAwakeningComplete = useCallback(() => {
+    setAwakeningActive(false);
+    setAwakeningPhase("done");
+  }, []);
 
   const activeVariation = useMemo(() => {
-    if (playIntroThisSession) {
-      return PRODUCTION_HYBRID_VARIATION;
-    }
     return {
       ...PRODUCTION_HYBRID_VARIATION,
       enableCinematicIntro: false,
       cameraFocusDuration: MOTION_VARIATIONS.living.cameraFocusDuration,
     };
-  }, [playIntroThisSession]);
+  }, []);
 
   const clearPendingTimers = useCallback(() => {
     if (navTimerRef.current !== null) {
@@ -101,6 +140,8 @@ export function ProductionOrbitalHero() {
   const handleSelectDestination = useCallback(
     (id: DestinationId) => {
       clearPendingTimers();
+      setAwakeningActive(false);
+      setAwakeningPhase("done");
       setIsTransitioningOut(false);
       setCoreFocused(false);
       setSelectedId(id);
@@ -129,6 +170,8 @@ export function ProductionOrbitalHero() {
 
   const handleEnterCanalix = useCallback(() => {
     clearPendingTimers();
+    setAwakeningActive(false);
+    setAwakeningPhase("done");
     setIsTransitioningOut(false);
     setSelectedId(null);
     setHoveredId(null);
@@ -183,6 +226,10 @@ export function ProductionOrbitalHero() {
       }
 
       if (event.key === "Escape") {
+        if (awakeningActive) {
+          handleSkipIntro();
+          return;
+        }
         handleReset();
         return;
       }
@@ -207,7 +254,7 @@ export function ProductionOrbitalHero() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleEnterCanalix, handleReset, handleSelectDestination, shortcutsEnabled]);
+  }, [awakeningActive, handleEnterCanalix, handleReset, handleSelectDestination, handleSkipIntro, shortcutsEnabled]);
 
   useEffect(() => {
     return () => {
@@ -225,11 +272,22 @@ export function ProductionOrbitalHero() {
           ? DESTINATION_BY_ID[hoveredId].name
           : null;
 
-  const liveStatus = coreFocused
-    ? `Entering ${CANALIX_CORE_DESTINATION.name}.`
-    : selectedId
-      ? `Entering ${DESTINATION_BY_ID[selectedId].name}.`
-      : "Interactive orbital portfolio ready. Select a node, enter Canalix Agent at the center, or open Index.";
+  const liveStatus = awakeningActive
+    ? "System Awakening introduction playing. Press Escape or select Skip Intro to enter immediately."
+    : introSkipped
+      ? "Introduction skipped. Interactive orbital portfolio ready."
+      : coreFocused
+        ? `Entering ${CANALIX_CORE_DESTINATION.name}.`
+        : selectedId
+          ? `Entering ${DESTINATION_BY_ID[selectedId].name}.`
+          : "Interactive orbital portfolio ready. Select a node, enter Canalix Agent at the center, or open Index.";
+
+  const hudState =
+    awakeningPhase === "pending"
+      ? "pending"
+      : !awakeningActive || awakeningPhase === "motion" || awakeningPhase === "done"
+        ? "visible"
+        : "hidden";
 
   const coreLabel = useMemo(
     () => ({
@@ -276,8 +334,11 @@ export function ProductionOrbitalHero() {
         showCanalixCore
         coreLabel={coreLabel}
         resetCounter={resetCounter}
-        cinematicTrigger={playIntroThisSession ? 1 : 0}
+        cinematicTrigger={0}
         reducedMotion={systemReducedMotion}
+        awakeningActive={awakeningActive}
+        onAwakeningPhase={setAwakeningPhase}
+        onAwakeningComplete={handleAwakeningComplete}
         onHover={setHoveredId}
         onCoreHoverChange={setCoreHovered}
         onSelect={handleSelectDestination}
@@ -286,7 +347,10 @@ export function ProductionOrbitalHero() {
       />
 
       {/* Minimal integrated top identity + unobtrusive Index & Resume */}
-      <header className="orbital-home-header">
+      <header
+        className="orbital-home-header"
+        data-awakening-hud={hudState}
+      >
         <div className="orbital-identity">
           <h1 className="orbital-identity-name">{PROFILE_IDENTITY.name}</h1>
           <p className="orbital-identity-role">
@@ -307,7 +371,10 @@ export function ProductionOrbitalHero() {
       </header>
 
       {/* Minimal integrated bottom caption & keyboard-accessible destination strip */}
-      <footer className="orbital-home-footer">
+      <footer
+        className="orbital-home-footer"
+        data-awakening-hud={hudState}
+      >
         <div className="orbital-caption">
           <p className="orbital-concept">{PROFILE_IDENTITY.concept}</p>
           <p className="orbital-cue">
@@ -335,6 +402,7 @@ export function ProductionOrbitalHero() {
       <nav
         id="orbital-a11y-fallback"
         className="orbital-touch-rail"
+        data-awakening-hud={hudState}
         aria-label="Direct portfolio destinations"
       >
         <Link
@@ -375,6 +443,17 @@ export function ProductionOrbitalHero() {
           </Link>
         ))}
       </nav>
+
+      {awakeningActive && (
+        <button
+          type="button"
+          className="awakening-skip-btn"
+          onClick={handleSkipIntro}
+          aria-label="Skip System Awakening introduction"
+        >
+          Skip Intro <span className="awakening-skip-key" aria-hidden="true">Esc</span>
+        </button>
+      )}
 
       {/* Seamless obsidian transition veil into destination route */}
       <div

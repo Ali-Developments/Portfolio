@@ -9,6 +9,7 @@ import * as THREE from "three";
 import type { DestinationId } from "@/config/destinations";
 import type { MotionVariationConfig } from "@/config/motion";
 import { ORBITS } from "@/config/orbital";
+import type { AwakeningChannels } from "@/lib/motion/system-awakening";
 import type { ResponsiveSceneMetrics } from "@/lib/webgl";
 
 interface CameraRigProps {
@@ -19,6 +20,8 @@ interface CameraRigProps {
   resetCounter: number;
   cinematicTrigger: number;
   reducedMotion: boolean;
+  awakeningActive?: boolean;
+  awakeningRef?: React.MutableRefObject<AwakeningChannels>;
   nodePositionsRef: React.MutableRefObject<THREE.Vector3[]>;
   pointerRef: React.MutableRefObject<{ x: number; y: number }>;
   assemblyRef: React.MutableRefObject<THREE.Group | null>;
@@ -39,6 +42,8 @@ export function CameraRig({
   resetCounter,
   cinematicTrigger,
   reducedMotion,
+  awakeningActive = false,
+  awakeningRef,
   nodePositionsRef,
   pointerRef,
   assemblyRef,
@@ -60,6 +65,20 @@ export function CameraRig({
   useEffect(() => {
     const controls = controlsRef.current;
     if (!controls) return;
+
+    // System Awakening owns the camera cleanly from close-up to resting position
+    if (awakeningActive && !selectedId && !coreFocused && !reducedMotion) {
+      isTransitioningRef.current = true;
+      controls.enabled = false;
+      controls.target.set(0, 0, 0);
+      const closeZ = metrics.tier === "mobile" ? 2.85 : 2.05;
+      camera.position.set(0, 0.04, closeZ);
+      camera.lookAt(0, 0, 0);
+      return () => {
+        isTransitioningRef.current = false;
+        controls.enabled = true;
+      };
+    }
 
     const arrival = variation.enableCinematicIntro && !selectedId && !coreFocused &&
       !reducedMotion && lastIntro.current !== cinematicTrigger;
@@ -156,6 +175,8 @@ export function CameraRig({
     variation.cameraResetDuration,
     variation.cameraEase,
     reducedMotion,
+    awakeningActive,
+    metrics.tier,
     camera,
     nodePositionsRef,
   ]);
@@ -167,6 +188,21 @@ export function CameraRig({
 
     const dt = Math.min(delta, 0.05);
     const lerpRate = reducedMotion ? 1 : 1 - Math.exp(-dt * 4.2);
+
+    if (awakeningActive && awakeningRef && !reducedMotion && !selectedId && !coreFocused) {
+      const t = awakeningRef.current.cameraPullback;
+      const closeZ = metrics.tier === "mobile" ? 2.85 : 2.05;
+      const [restX, restY, restZ] = metrics.cameraPosition;
+      // Single continuous cinematic pullback from Canalix close-up into resting homepage view
+      const z = THREE.MathUtils.lerp(closeZ, restZ, t);
+      const y = THREE.MathUtils.lerp(0.04, restY, t);
+      const x = THREE.MathUtils.lerp(0, restX, t);
+      camera.position.set(x, y, z);
+      camera.lookAt(0, 0, 0);
+      group.rotation.set(0, 0, 0);
+      group.position.set(0, 0, 0);
+      return;
+    }
 
     if (reducedMotion || selectedId !== null || coreFocused || isTransitioningRef.current) {
       group.rotation.x += (0 - group.rotation.x) * lerpRate;

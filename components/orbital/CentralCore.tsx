@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { CENTRAL_CORE_RINGS, ORBITAL_TOKENS } from "@/config/orbital";
+import type { AwakeningChannels } from "@/lib/motion/system-awakening";
 import { createEllipticalTubeGeometry } from "@/lib/orbital-math";
 
 interface CentralCoreProps {
@@ -16,6 +17,7 @@ interface CentralCoreProps {
   pointerRef?: React.MutableRefObject<{ x: number; y: number }>;
   reducedMotion: boolean;
   revealProgressRef: React.MutableRefObject<number>;
+  awakeningRef?: React.MutableRefObject<AwakeningChannels>;
   onCoreHover: (hovered: boolean) => void;
   onActivate: () => void;
 }
@@ -40,6 +42,27 @@ const CORE_HAZE_FRAGMENT = /* glsl */ `
   }
 `;
 
+const PULSE_WAVE_FRAGMENT = /* glsl */ `
+  uniform vec3 uColor;
+  uniform vec3 uHighlight;
+  uniform float uRadius;
+  uniform float uOpacity;
+  varying vec2 vUv;
+
+  void main() {
+    float d = length(vUv - vec2(0.5)) * 2.0;
+    float dist = abs(d - uRadius);
+    // Razor-thin luminous Ice Blue wavefront + delicate trailing shimmer
+    float hairline = exp(-pow(dist / 0.011, 2.0));
+    float halo = exp(-pow(dist / 0.042, 2.0)) * 0.42;
+    float trail = smoothstep(uRadius - 0.14, uRadius, d) * smoothstep(uRadius + 0.008, uRadius, d) * 0.22;
+    float edgeFade = smoothstep(1.0, 0.86, d);
+    float alpha = (hairline + halo + trail) * uOpacity * edgeFade;
+    vec3 col = mix(uColor, uHighlight, clamp(hairline * 0.85, 0.0, 1.0));
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
 export function CentralCore({
   rotationMultiplier,
   evolutionAmplitude,
@@ -50,6 +73,7 @@ export function CentralCore({
   pointerRef,
   reducedMotion,
   revealProgressRef,
+  awakeningRef,
   onCoreHover,
   onActivate,
 }: CentralCoreProps) {
@@ -58,6 +82,10 @@ export function CentralCore({
   const seedRef = useRef<THREE.Mesh | null>(null);
   const canalixGroupRef = useRef<THREE.Group | null>(null);
   const canalixEyesRef = useRef<THREE.Group | null>(null);
+  const canalixAmbientRef = useRef<THREE.AmbientLight | null>(null);
+  const canalixKeyLightRef = useRef<THREE.DirectionalLight | null>(null);
+  const canalixRimLightRef = useRef<THREE.DirectionalLight | null>(null);
+  const pulseRingRef = useRef<THREE.Mesh | null>(null);
   const hazeRef = useRef<THREE.Mesh | null>(null);
   const elapsedRef = useRef(0);
   const coreScaleRef = useRef(1);
@@ -109,6 +137,7 @@ export function CentralCore({
   );
   const hitGeometry = useMemo(() => new THREE.SphereGeometry(0.76, 16, 16), []);
   const hazeGeometry = useMemo(() => new THREE.PlaneGeometry(1.85, 1.85), []);
+  const pulseRingGeometry = useMemo(() => new THREE.PlaneGeometry(7.2, 7.2), []);
 
   const seedMaterial = useMemo(
     () =>
@@ -144,6 +173,8 @@ export function CentralCore({
     () =>
       new THREE.MeshBasicMaterial({
         color: new THREE.Color("#F0F3F8"),
+        transparent: true,
+        opacity: 1,
       }),
     [],
   );
@@ -184,6 +215,24 @@ export function CentralCore({
     [],
   );
 
+  const pulseRingMaterial = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: CORE_HAZE_VERTEX,
+        fragmentShader: PULSE_WAVE_FRAGMENT,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uColor: { value: new THREE.Color("#91B6E8") },
+          uHighlight: { value: new THREE.Color("#C6DCFA") },
+          uRadius: { value: 0.08 },
+          uOpacity: { value: 0 },
+        },
+      }),
+    [],
+  );
+
   useEffect(() => {
     return () => {
       ringAssets.forEach((a) => {
@@ -198,6 +247,7 @@ export function CentralCore({
       canalixCrownGeometry.dispose();
       hitGeometry.dispose();
       hazeGeometry.dispose();
+      pulseRingGeometry.dispose();
       seedMaterial.dispose();
       canalixShellMaterial.dispose();
       canalixVisorMaterial.dispose();
@@ -205,6 +255,7 @@ export function CentralCore({
       seedWireMaterial.dispose();
       hitMaterial.dispose();
       hazeMaterial.dispose();
+      pulseRingMaterial.dispose();
     };
   }, [
     ringAssets,
@@ -216,6 +267,7 @@ export function CentralCore({
     canalixCrownGeometry,
     hitGeometry,
     hazeGeometry,
+    pulseRingGeometry,
     seedMaterial,
     canalixShellMaterial,
     canalixVisorMaterial,
@@ -223,6 +275,7 @@ export function CentralCore({
     seedWireMaterial,
     hitMaterial,
     hazeMaterial,
+    pulseRingMaterial,
   ]);
 
   useFrame((state, delta) => {
@@ -234,12 +287,28 @@ export function CentralCore({
     }
 
     const isCoreActive = coreHovered || coreFocused;
-    const reveal = revealProgressRef.current;
+    const awakening = awakeningRef?.current;
+    const isAwakening = Boolean(awakening && !awakening.completed);
+    const reveal = isAwakening ? 1 : revealProgressRef.current;
     if (rootRef.current) {
       const hoverBoost = coreFocused ? 1.12 : coreHovered ? 1.07 : 1.0;
       const targetScale = Math.max(reveal * hoverBoost, 0.0001);
       coreScaleRef.current += (targetScale - coreScaleRef.current) * lerpRate;
       rootRef.current.scale.setScalar(Math.max(coreScaleRef.current, 0.0001));
+    }
+
+    // Thin luminous Ice Blue radial wave during System Awakening Scene 1-3
+    if (pulseRingRef.current) {
+      const pOpacity = isAwakening && awakening ? awakening.pulseOpacity : 0;
+      if (pOpacity > 0.004 && awakening) {
+        pulseRingRef.current.visible = true;
+        pulseRingRef.current.quaternion.copy(state.camera.quaternion);
+        pulseRingMaterial.uniforms.uRadius.value = awakening.pulseRadius;
+        pulseRingMaterial.uniforms.uOpacity.value = pOpacity;
+      } else {
+        pulseRingRef.current.visible = false;
+        pulseRingMaterial.uniforms.uOpacity.value = 0;
+      }
     }
 
     for (let index = 0; index < ringAssets.length; index++) {
@@ -263,11 +332,13 @@ export function CentralCore({
         }
       }
 
-      const targetOpacity = isCoreActive
-        ? Math.min(asset.ring.opacity * 1.7, 0.96)
-        : isDimmed
-          ? asset.ring.opacity * 0.42
-          : asset.ring.opacity;
+      const ringGate = isAwakening && awakening ? awakening.lightReveal : 1;
+      const targetOpacity =
+        (isCoreActive
+          ? Math.min(asset.ring.opacity * 1.7, 0.96)
+          : isDimmed
+            ? asset.ring.opacity * 0.42
+            : asset.ring.opacity) * ringGate;
       asset.material.opacity +=
         (targetOpacity - asset.material.opacity) * lerpRate;
     }
@@ -278,14 +349,17 @@ export function CentralCore({
     }
 
     if (showCanalixCore && canalixGroupRef.current) {
+      const bodyScale = isAwakening && awakening ? awakening.coreScale : 1;
+      canalixGroupRef.current.scale.setScalar(bodyScale);
+
       const targetY = reducedMotion
         ? 0
         : Math.sin(elapsedRef.current * 1.45) * 0.028 + (isCoreActive ? 0.024 : 0);
       canalixGroupRef.current.position.y +=
         (targetY - canalixGroupRef.current.position.y) * lerpRate;
 
-      const px = pointerRef?.current.x ?? 0;
-      const py = pointerRef?.current.y ?? 0;
+      const px = isAwakening ? 0 : (pointerRef?.current.x ?? 0);
+      const py = isAwakening ? 0 : (pointerRef?.current.y ?? 0);
       const targetRotY = reducedMotion ? 0 : px * 0.38;
       const targetRotX = reducedMotion ? 0 : -py * 0.24;
       canalixGroupRef.current.rotation.y +=
@@ -293,18 +367,57 @@ export function CentralCore({
       canalixGroupRef.current.rotation.x +=
         (targetRotX - canalixGroupRef.current.rotation.x) * lerpRate;
 
-      const targetEmissive = isCoreActive ? 0.5 : isDimmed ? 0.16 : 0.28;
+      const lr = isAwakening && awakening ? awakening.lightReveal : 1;
+      const glintBoost = isAwakening && awakening ? awakening.shellGlint * 0.44 : 0;
+      const targetEmissive =
+        (isCoreActive ? 0.5 : isDimmed ? 0.16 : 0.28) * lr + glintBoost;
       canalixShellMaterial.emissiveIntensity +=
-        (targetEmissive - canalixShellMaterial.emissiveIntensity) * lerpRate;
+        (targetEmissive - canalixShellMaterial.emissiveIntensity) *
+        (isAwakening ? 1 : lerpRate);
 
-      // Gentle periodic blink on Canalix eyes
+      // Reveal Canalix's silver shell through directional lighting rather than tiny-to-large scaling
+      if (canalixAmbientRef.current) {
+        canalixAmbientRef.current.intensity = isAwakening ? 0.02 + lr * 0.93 : 0.95;
+      }
+      if (canalixKeyLightRef.current) {
+        canalixKeyLightRef.current.intensity = isAwakening ? lr * 1.35 : 1.35;
+        if (isAwakening && awakening) {
+          canalixKeyLightRef.current.position.set(
+            -1.6 + lr * 3.0,
+            1.4 + lr * 0.8,
+            2.4,
+          );
+        } else {
+          canalixKeyLightRef.current.position.set(1.4, 2.2, 2.6);
+        }
+      }
+      if (canalixRimLightRef.current) {
+        if (isAwakening && awakening) {
+          canalixRimLightRef.current.position.set(
+            -2.0 + awakening.shellGlint * 4.0,
+            -0.8 + awakening.shellGlint * 1.9,
+            2.0,
+          );
+          canalixRimLightRef.current.intensity = lr * 0.55 + awakening.shellGlint * 1.35;
+        } else {
+          canalixRimLightRef.current.position.set(-1.8, -1.2, 1.4);
+          canalixRimLightRef.current.intensity = 0.55;
+        }
+      }
+
+      // Expressive eyes: ignite & open during Scene 2 awakening, then gentle periodic blink
+      canalixEyeMaterial.opacity = isAwakening && awakening ? awakening.eyeGlow : 1;
       if (canalixEyesRef.current) {
-        const blinkCycle = elapsedRef.current % 4.8;
-        const blinkScale =
-          !reducedMotion && blinkCycle > 4.64 ? 0.14 : isCoreActive ? 1.12 : 1.0;
-        canalixEyesRef.current.scale.y +=
-          (blinkScale - canalixEyesRef.current.scale.y) *
-          (reducedMotion ? 1 : 1 - Math.exp(-dt * 24));
+        if (isAwakening && awakening) {
+          canalixEyesRef.current.scale.y = Math.max(0.02, awakening.eyeOpen);
+        } else {
+          const blinkCycle = elapsedRef.current % 4.8;
+          const blinkScale =
+            !reducedMotion && blinkCycle > 4.64 ? 0.14 : isCoreActive ? 1.12 : 1.0;
+          canalixEyesRef.current.scale.y +=
+            (blinkScale - canalixEyesRef.current.scale.y) *
+            (reducedMotion ? 1 : 1 - Math.exp(-dt * 24));
+        }
       }
     }
 
@@ -316,7 +429,11 @@ export function CentralCore({
       hazeRef.current.quaternion.copy(state.camera.quaternion);
     }
 
-    const targetHaze = coreFocused ? 0.58 : coreHovered ? 0.48 : isDimmed ? 0.14 : 0.26;
+    const baseHaze = coreFocused ? 0.58 : coreHovered ? 0.48 : isDimmed ? 0.14 : 0.26;
+    const targetHaze =
+      isAwakening && awakening
+        ? Math.max(awakening.signalGlow * 0.52, awakening.lightReveal * baseHaze)
+        : baseHaze;
     hazeMaterial.uniforms.uOpacity.value +=
       (targetHaze - hazeMaterial.uniforms.uOpacity.value) * lerpRate;
   });
@@ -355,6 +472,14 @@ export function CentralCore({
         renderOrder={0}
       />
 
+      <mesh
+        ref={pulseRingRef}
+        geometry={pulseRingGeometry}
+        material={pulseRingMaterial}
+        visible={false}
+        renderOrder={1}
+      />
+
       {ringAssets.map((asset, index) => (
         <mesh
           key={`core-ring-${index}`}
@@ -369,9 +494,19 @@ export function CentralCore({
 
       {showCanalixCore ? (
         <group ref={canalixGroupRef}>
-          <ambientLight intensity={0.95} color="#E2E9F5" />
-          <directionalLight position={[1.4, 2.2, 2.6]} intensity={1.35} color="#FFFFFF" />
-          <directionalLight position={[-1.8, -1.2, 1.4]} intensity={0.55} color="#91B6E8" />
+          <ambientLight ref={canalixAmbientRef} intensity={0.95} color="#E2E9F5" />
+          <directionalLight
+            ref={canalixKeyLightRef}
+            position={[1.4, 2.2, 2.6]}
+            intensity={1.35}
+            color="#FFFFFF"
+          />
+          <directionalLight
+            ref={canalixRimLightRef}
+            position={[-1.8, -1.2, 1.4]}
+            intensity={0.55}
+            color="#91B6E8"
+          />
 
           {/* Crown orbital diamond */}
           <mesh
